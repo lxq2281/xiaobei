@@ -3,26 +3,45 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph"
-    app:startDestination="@id/FirstFragment">
+    app:startDestination="@id/homeFragment">
 
     <fragment
-        android:id="@+id/FirstFragment"
-        android:name="com.sky.account.FirstFragment"
-        android:label="@string/first_fragment_label"
-        tools:layout="@layout/fragment_first">
+        android:id="@+id/homeFragment"
+        android:name="com.sky.account.ui.home.HomeFragment"
+        android:label="@string/tab_home"
+        tools:layout="@layout/fragment_home">
 
         <action
-            android:id="@+id/action_FirstFragment_to_SecondFragment"
-            app:destination="@id/SecondFragment" />
+            android:id="@+id/action_home_to_add"
+            app:destination="@id/addRecordFragment" />
     </fragment>
+
     <fragment
-        android:id="@+id/SecondFragment"
-        android:name="com.sky.account.SecondFragment"
-        android:label="@string/second_fragment_label"
-        tools:layout="@layout/fragment_second">
+        android:id="@+id/billListFragment"
+        android:name="com.sky.account.ui.bill.BillListFragment"
+        android:label="@string/tab_bill"
+        tools:layout="@layout/fragment_bill_list">
 
         <action
-            android:id="@+id/action_SecondFragment_to_FirstFragment"
-            app:destination="@id/FirstFragment" />
+            android:id="@+id/action_bill_to_add"
+            app:destination="@id/addRecordFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/statsFragment"
+        android:name="com.sky.account.ui.stats.StatsFragment"
+        android:label="@string/tab_stats"
+        tools:layout="@layout/fragment_stats" />
+
+    <fragment
+        android:id="@+id/addRecordFragment"
+        android:name="com.sky.account.ui.add.AddRecordFragment"
+        android:label="@string/add_record"
+        tools:layout="@layout/fragment_add_record">
+
+        <argument
+            android:name="recordId"
+            app:argType="long"
+            android:defaultValue="-1" />
     </fragment>
 </navigation>

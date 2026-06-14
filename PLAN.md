@@ -110,18 +110,18 @@
 - [x] `AndroidManifest.xml` 注册 Application
 
 ### 阶段 2：首页 + 导航框架（1 天）
-- [ ] `res/menu/bottom_nav_menu.xml`（首页/账单/统计，3 个 Tab）
-- [ ] `activity_main.xml` 替换为 BottomNav + NavHostFragment
-- [ ] `nav_graph.xml` 配置 4 个 Fragment + Actions
-- [ ] `MainActivity.java` 精简为只管理 BottomNav
-- [ ] `themes.xml` 去掉 Toolbar，用 NoActionBar
-- [ ] `colors.xml` 定义主题蓝（#3B82F6）、收入绿（#10B981）、支出红（#EF4444）
-- [ ] `fragment_home.xml` + `HomeFragment.java`
+- [x] `res/menu/bottom_nav_menu.xml`（首页/账单/统计，3 个 Tab）
+- [x] `activity_main.xml` 替换为 BottomNav + NavHostFragment
+- [x] `nav_graph.xml` 配置 4 个 Fragment + Actions
+- [x] `MainActivity.java` 精简为只管理 BottomNav
+- [x] `themes.xml` 去掉 Toolbar，用 NoActionBar
+- [x] `colors.xml` 定义主题蓝（#3B82F6）、收入绿（#10B981）、支出红（#EF4444）
+- [x] `fragment_home.xml` + `HomeFragment.java`
   - 今日收支卡片（收入/支出/净收入）
   - 本月汇总卡片
   - 常用分类快捷入口（4 个高频支出分类，点击直接进入新增页并预选分类）
   - 无数据时今日收支显示 0
-- [ ] 首页 FAB → 跳转 AddRecordFragment（recordId = -1）
+- [x] 首页 FAB → 跳转 AddRecordFragment（recordId = -1）
 
 ### 阶段 3：新增/编辑记账（1 天）
 - [ ] `fragment_add_record.xml` + `AddRecordFragment.java`
