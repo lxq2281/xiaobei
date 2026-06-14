@@ -1,0 +1,46 @@
+package com.sky.account.data.model;
+
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+
+@Entity(tableName = "records")
+public class Record {
+
+    @PrimaryKey(autoGenerate = true)
+    private long id;
+    private int type;           // 0=支出, 1=收入
+    private double amount;
+    private int categoryId;
+    private String categoryName;
+    private int categoryIcon;
+    private String note;
+    private long time;          // 时间戳
+
+    public Record() {
+    }
+
+    // Getters & Setters
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
+
+    public int getType() { return type; }
+    public void setType(int type) { this.type = type; }
+
+    public double getAmount() { return amount; }
+    public void setAmount(double amount) { this.amount = amount; }
+
+    public int getCategoryId() { return categoryId; }
+    public void setCategoryId(int categoryId) { this.categoryId = categoryId; }
+
+    public String getCategoryName() { return categoryName; }
+    public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
+
+    public int getCategoryIcon() { return categoryIcon; }
+    public void setCategoryIcon(int categoryIcon) { this.categoryIcon = categoryIcon; }
+
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
+
+    public long getTime() { return time; }
+    public void setTime(long time) { this.time = time; }
+}

@@ -100,14 +100,14 @@
 ## 开发阶段
 
 ### 阶段 1：基础搭建（0.5 天）
-- [ ] `libs.versions.toml` 添加 Room、MPAndroidChart 版本
-- [ ] `app/build.gradle.kts` 添加 Room、Chart 依赖
-- [ ] 创建包结构：`data/db/`、`data/model/`、`data/dao/`、`ui/home/`、`ui/add/`、`ui/bill/`、`ui/stats/`
-- [ ] `Record.java` 实体
-- [ ] `RecordDao.java`（增删改查、按月查询、按月聚合统计）
-- [ ] `AppDatabase.java`（单例，版本号 = 1）
-- [ ] `AppApplication.java`（初始化 DB）
-- [ ] `AndroidManifest.xml` 注册 Application
+- [x] `libs.versions.toml` 添加 Room、MPAndroidChart 版本
+- [x] `app/build.gradle.kts` 添加 Room、Chart 依赖
+- [x] 创建包结构：`data/db/`、`data/model/`、`data/dao/`、`ui/home/`、`ui/add/`、`ui/bill/`、`ui/stats/`
+- [x] `Record.java` 实体
+- [x] `RecordDao.java`（增删改查、按月查询、按月聚合统计）
+- [x] `AppDatabase.java`（单例，版本号 = 1）
+- [x] `AppApplication.java`（初始化 DB）
+- [x] `AndroidManifest.xml` 注册 Application
 
 ### 阶段 2：首页 + 导航框架（1 天）
 - [ ] `res/menu/bottom_nav_menu.xml`（首页/账单/统计，3 个 Tab）
