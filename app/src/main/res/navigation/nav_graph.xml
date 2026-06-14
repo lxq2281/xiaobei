@@ -42,10 +42,10 @@
         <argument
             android:name="recordId"
             app:argType="long"
-            android:defaultValue="-1" />
+            android:defaultValue="-1L" />
         <argument
             android:name="categoryId"
             app:argType="long"
-            android:defaultValue="-1" />
+            android:defaultValue="-1L" />
     </fragment>
 </navigation>
