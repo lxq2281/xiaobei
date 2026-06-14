@@ -136,16 +136,16 @@
 - [x] 编辑模式：接收 recordId 参数，加载已有记录并回填表单
 
 ### 阶段 4：账单列表（1 天）
-- [ ] `fragment_bill_list.xml` + `BillListFragment.java`
+- [x] `fragment_bill_list.xml` + `BillListFragment.java`
   - 顶部：月份选择器（左右箭头切换）
   - RecyclerView 列表
   - 空数据居中提示"暂无记录"
-- [ ] `RecordAdapter.java`
+- [x] `RecordAdapter.java`
   - DateHeader ViewType：日期 + 当日支出/收入汇总
   - RecordItem ViewType：分类图标 + 分类名 + 备注 + 时间 + 金额
-- [ ] 按月份筛选数据
-- [ ] 点击记录 → 跳转 AddRecordFragment 编辑（传 recordId）
-- [ ] 长按记录 → 删除确认弹窗
+- [x] 按月份筛选数据
+- [x] 点击记录 → 跳转 AddRecordFragment 编辑（传 recordId）
+- [x] 长按记录 → 删除确认弹窗
 
 ### 阶段 5：数据统计（1 天）
 - [ ] `fragment_stats.xml` + `StatsFragment.java`

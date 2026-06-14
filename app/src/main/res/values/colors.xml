@@ -12,4 +12,5 @@
     <color name="text_primary">#FF1F2937</color>
     <color name="text_secondary">#FF6B7280</color>
     <color name="background">#FFF3F4F6</color>
+    <color name="divider">#FFE5E7EB</color>
 </resources>
