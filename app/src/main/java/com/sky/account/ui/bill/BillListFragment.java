@@ -1,6 +1,7 @@
 package com.sky.account.ui.bill;
 
 import android.app.AlertDialog;
+import android.app.Activity;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -19,6 +20,7 @@ import com.sky.account.data.dao.RecordDao;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.model.Record;
 import com.sky.account.databinding.FragmentBillListBinding;
+import com.sky.account.util.CurrencyFormatter;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -35,6 +37,7 @@ public class BillListFragment extends Fragment {
     private RecordAdapter adapter;
     private Calendar currentMonth = Calendar.getInstance();
     private final SimpleDateFormat monthFormat = new SimpleDateFormat("yyyy年MM月", Locale.getDefault());
+    private boolean viewCreated = false;
 
     @Nullable
     @Override
@@ -49,11 +52,25 @@ public class BillListFragment extends Fragment {
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
         executor = Executors.newSingleThreadExecutor();
+        viewCreated = true;
+
+        if (savedInstanceState != null) {
+            long savedMonth = savedInstanceState.getLong("currentMonth", -1);
+            if (savedMonth >= 0) {
+                currentMonth.setTimeInMillis(savedMonth);
+            }
+        }
 
         setupRecyclerView();
         setupMonthPicker();
         updateMonthDisplay();
         loadRecords();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong("currentMonth", currentMonth.getTimeInMillis());
     }
 
     private void setupRecyclerView() {
@@ -104,8 +121,10 @@ public class BillListFragment extends Fragment {
             List<Record> records = dao.getByTimeRange(startTime, endTime);
             RecordDao.MonthlySummary summary = dao.getMonthlySummary(startTime, endTime);
 
-            if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> {
+                    if (binding == null || adapter == null || !isAdded()) return;
                     adapter.setRecords(records);
 
                     boolean isEmpty = records == null || records.isEmpty();
@@ -113,8 +132,8 @@ public class BillListFragment extends Fragment {
                     binding.rvRecords.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
 
                     if (summary != null) {
-                        binding.tvMonthExpense.setText(String.format(Locale.getDefault(), "¥%.2f", summary.expense));
-                        binding.tvMonthIncome.setText(String.format(Locale.getDefault(), "¥%.2f", summary.income));
+                        binding.tvMonthExpense.setText(CurrencyFormatter.formatYuan(summary.expense));
+                        binding.tvMonthIncome.setText(CurrencyFormatter.formatYuan(summary.income));
                     } else {
                         binding.tvMonthExpense.setText("¥0.00");
                         binding.tvMonthIncome.setText("¥0.00");
@@ -131,9 +150,11 @@ public class BillListFragment extends Fragment {
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
                     executor.execute(() -> {
                         db.recordDao().delete(record);
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() -> {
-                                Toast.makeText(requireContext(), "已删除", Toast.LENGTH_SHORT).show();
+                        Activity activity = getActivity();
+                        if (activity != null) {
+                            activity.runOnUiThread(() -> {
+                                if (binding == null || !isAdded()) return;
+                                Toast.makeText(requireContext(), R.string.deleted, Toast.LENGTH_SHORT).show();
                                 loadRecords();
                             });
                         }
@@ -166,12 +187,17 @@ public class BillListFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        loadRecords();
+        if (viewCreated) {
+            viewCreated = false;
+        } else {
+            loadRecords();
+        }
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        executor.shutdown();
         binding = null;
     }
 }

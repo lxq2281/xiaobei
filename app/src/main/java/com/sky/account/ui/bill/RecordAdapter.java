@@ -10,16 +10,13 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.sky.account.R;
+import com.sky.account.data.CategoryIconResolver;
 import com.sky.account.data.model.Record;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -31,9 +28,8 @@ public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         void onRecordLongClick(Record record);
     }
 
-    private final List<Object> items = new ArrayList<>();
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("MM月dd日 EEEE", Locale.getDefault());
-    private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
+    private final List<RecordListGrouper.Item> items = new ArrayList<>();
+    private final java.text.SimpleDateFormat timeFormat = new java.text.SimpleDateFormat("HH:mm", Locale.getDefault());
     private OnRecordClickListener listener;
 
     public void setOnRecordClickListener(OnRecordClickListener listener) {
@@ -47,58 +43,13 @@ public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             return;
         }
 
-        // 按日期分组
-        Map<String, List<Record>> grouped = new HashMap<>();
-        List<String> dateOrder = new ArrayList<>();
-
-        for (Record record : records) {
-            String dateKey = getDateKey(record.getTime());
-            if (!grouped.containsKey(dateKey)) {
-                grouped.put(dateKey, new ArrayList<>());
-                dateOrder.add(dateKey);
-            }
-            grouped.get(dateKey).add(record);
-        }
-
-        for (String dateKey : dateOrder) {
-            List<Record> dayRecords = grouped.get(dateKey);
-            items.add(dateKey); // 日期头
-
-            double dayExpense = 0, dayIncome = 0;
-            for (Record r : dayRecords) {
-                if (r.getType() == 0) dayExpense += r.getAmount();
-                else dayIncome += r.getAmount();
-            }
-            items.add(new DaySummary(dayExpense, dayIncome));
-            items.addAll(dayRecords);
-        }
-
+        items.addAll(RecordListGrouper.group(records, System.currentTimeMillis()));
         notifyDataSetChanged();
-    }
-
-    private String getDateKey(long timestamp) {
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(timestamp);
-        Calendar today = Calendar.getInstance();
-
-        if (isSameDay(cal, today)) return "今天";
-
-        Calendar yesterday = Calendar.getInstance();
-        yesterday.add(Calendar.DAY_OF_MONTH, -1);
-        if (isSameDay(cal, yesterday)) return "昨天";
-
-        return dateFormat.format(new Date(timestamp));
-    }
-
-    private boolean isSameDay(Calendar cal1, Calendar cal2) {
-        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-                cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR);
     }
 
     @Override
     public int getItemViewType(int position) {
-        if (items.get(position) instanceof String) return TYPE_HEADER;
-        if (items.get(position) instanceof DaySummary) return TYPE_HEADER;
+        if (items.get(position) instanceof RecordListGrouper.HeaderItem) return TYPE_HEADER;
         return TYPE_RECORD;
     }
 
@@ -116,22 +67,21 @@ public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         if (holder instanceof HeaderViewHolder) {
             HeaderViewHolder h = (HeaderViewHolder) holder;
-            Object item = items.get(position);
-            if (item instanceof String) {
-                h.tvDate.setText((String) item);
-                // 下一个 item 是 DaySummary
-                if (position + 1 < items.size() && items.get(position + 1) instanceof DaySummary) {
-                    DaySummary summary = (DaySummary) items.get(position + 1);
-                    h.tvDaySummary.setText(String.format(Locale.getDefault(),
-                            "支 ¥%.2f  收 ¥%.2f", summary.expense, summary.income));
-                }
-                h.tvDaySummary.setVisibility(View.VISIBLE);
-            }
+            RecordListGrouper.HeaderItem item = (RecordListGrouper.HeaderItem) items.get(position);
+            h.tvDate.setText(item.getDate());
+            h.tvDaySummary.setText(String.format(Locale.getDefault(),
+                    "支 ¥%.2f  收 ¥%.2f", item.getExpense() / 100.0, item.getIncome() / 100.0));
+            h.tvDaySummary.setVisibility(View.VISIBLE);
         } else if (holder instanceof RecordViewHolder) {
             RecordViewHolder h = (RecordViewHolder) holder;
-            Record record = (Record) items.get(position);
+            Record record = ((RecordListGrouper.RecordItem) items.get(position)).getRecord();
 
-            h.icon.setImageResource(record.getCategoryIcon());
+            h.icon.setImageResource(CategoryIconResolver.resolve(
+                    record.getType(),
+                    record.getCategoryId(),
+                    record.getCategoryName(),
+                    record.getCategoryIcon()
+            ));
             h.tvCategory.setText(record.getCategoryName());
 
             String note = record.getNote();
@@ -144,7 +94,7 @@ public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
             boolean isExpense = record.getType() == 0;
             String prefix = isExpense ? "-" : "+";
-            h.tvAmount.setText(String.format(Locale.getDefault(), "%s¥%.2f", prefix, record.getAmount()));
+            h.tvAmount.setText(String.format(Locale.getDefault(), "%s¥%.2f", prefix, record.getAmount() / 100.0));
             h.tvAmount.setTextColor(h.itemView.getContext().getColor(
                     isExpense ? R.color.expense_red : R.color.income_green));
 
@@ -189,13 +139,4 @@ public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         }
     }
 
-    static class DaySummary {
-        final double expense;
-        final double income;
-
-        DaySummary(double expense, double income) {
-            this.expense = expense;
-            this.income = income;
-        }
-    }
 }

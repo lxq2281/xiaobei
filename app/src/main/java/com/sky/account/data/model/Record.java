@@ -10,7 +10,7 @@ public class Record {
     @PrimaryKey(autoGenerate = true)
     private long id;
     private int type;           // 0=支出, 1=收入
-    private double amount;
+    private long amount;        // 金额，单位：分
     private int categoryId;
     private String categoryName;
     private int categoryIcon;
@@ -21,7 +21,7 @@ public class Record {
     }
 
     @Ignore
-    public Record(int type, double amount, int categoryId, String categoryName, int categoryIcon, String note, long time) {
+    public Record(int type, long amount, int categoryId, String categoryName, int categoryIcon, String note, long time) {
         this.type = type;
         this.amount = amount;
         this.categoryId = categoryId;
@@ -38,8 +38,8 @@ public class Record {
     public int getType() { return type; }
     public void setType(int type) { this.type = type; }
 
-    public double getAmount() { return amount; }
-    public void setAmount(double amount) { this.amount = amount; }
+    public long getAmount() { return amount; }
+    public void setAmount(long amount) { this.amount = amount; }
 
     public int getCategoryId() { return categoryId; }
     public void setCategoryId(int categoryId) { this.categoryId = categoryId; }

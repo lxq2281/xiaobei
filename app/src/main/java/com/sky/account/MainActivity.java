@@ -46,28 +46,31 @@ public class MainActivity extends AppCompatActivity {
         if (navHostFragment != null) {
             navController = navHostFragment.getNavController();
             NavigationUI.setupWithNavController(binding.bottomNav, navController);
+
+            binding.fab.setOnClickListener(v -> {
+                if (navController.getCurrentDestination() != null
+                        && navController.getCurrentDestination().getId() == R.id.homeFragment) {
+                    Bundle args = new Bundle();
+                    args.putLong("recordId", -1);
+                    navController.navigate(R.id.action_home_to_add, args);
+                }
+            });
+
+            navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+                int id = destination.getId();
+                if (id == R.id.homeFragment) {
+                    binding.fab.show();
+                    binding.bottomNav.setVisibility(View.VISIBLE);
+                } else if (id == R.id.addRecordFragment) {
+                    binding.fab.hide();
+                    binding.bottomNav.setVisibility(View.GONE);
+                } else {
+                    binding.fab.hide();
+                    binding.bottomNav.setVisibility(View.VISIBLE);
+                }
+                updateBottomLayoutSpacing();
+            });
         }
-
-        binding.fab.setOnClickListener(v -> {
-            Bundle args = new Bundle();
-            args.putLong("recordId", -1);
-            navController.navigate(R.id.action_home_to_add, args);
-        });
-
-        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-            int id = destination.getId();
-            if (id == R.id.homeFragment) {
-                binding.fab.show();
-                binding.bottomNav.setVisibility(View.VISIBLE);
-            } else if (id == R.id.addRecordFragment) {
-                binding.fab.hide();
-                binding.bottomNav.setVisibility(View.GONE);
-            } else {
-                binding.fab.hide();
-                binding.bottomNav.setVisibility(View.VISIBLE);
-            }
-            updateBottomLayoutSpacing();
-        });
     }
 
     private void updateBottomLayoutSpacing() {

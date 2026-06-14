@@ -2,6 +2,7 @@ package com.sky.account.ui.add;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.app.Activity;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -16,7 +17,6 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 
-import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.sky.account.AppApplication;
 import com.sky.account.R;
 import com.sky.account.data.dao.RecordDao;
@@ -42,8 +42,10 @@ public class AddRecordFragment extends Fragment {
 
     private int currentType = 0; // 0=expense, 1=income
     private int selectedCategoryId = -1;
+    private final AddRecordFormState formState = new AddRecordFormState();
     private long editRecordId = -1;
     private boolean isEditMode = false;
+    private boolean loadingRecord = false;
 
     // 支出分类
     private static final CategoryAdapter.Category[] EXPENSE_CATEGORIES = {
@@ -88,6 +90,17 @@ public class AddRecordFragment extends Fragment {
         // 读取从首页快捷分类传入的 categoryId
         long quickCategoryId = getArguments() != null ? getArguments().getLong("categoryId", -1) : -1;
 
+        // 旋转屏幕恢复状态
+        boolean restoredFromState = false;
+        if (savedInstanceState != null) {
+            currentType = savedInstanceState.getInt("currentType", 0);
+            selectedCategoryId = savedInstanceState.getInt("selectedCategoryId", -1);
+            selectedTime.setTimeInMillis(savedInstanceState.getLong("selectedTime", System.currentTimeMillis()));
+            editRecordId = savedInstanceState.getLong("editRecordId", -1);
+            isEditMode = savedInstanceState.getBoolean("isEditMode", false);
+            restoredFromState = true;
+        }
+
         setupTypeToggle();
         setupAmountInput();
         setupTimePicker();
@@ -97,13 +110,15 @@ public class AddRecordFragment extends Fragment {
 
         if (isEditMode) {
             binding.tvTitle.setText(R.string.edit_record);
-            loadRecord(editRecordId);
-        } else {
+            if (!restoredFromState) {
+                loadRecord(editRecordId);
+            }
+        } else if (!restoredFromState) {
             updateTimeDisplay();
             if (quickCategoryId >= 0) {
-                selectedCategoryId = (int) quickCategoryId;
-                CategoryAdapter adapter = (CategoryAdapter) binding.rvCategories.getAdapter();
-                if (adapter != null) adapter.setSelectedId(selectedCategoryId);
+                formState.selectCategory((int) quickCategoryId);
+                syncFieldsFromState();
+                updateSelectedCategoryView();
             } else {
                 selectDefaultCategory();
             }
@@ -113,9 +128,11 @@ public class AddRecordFragment extends Fragment {
     private void setupTypeToggle() {
         binding.toggleType.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked) return;
-            currentType = (checkedId == R.id.btn_income) ? 1 : 0;
+            if (loadingRecord) return;
+            formState.onUserTypeSelected((checkedId == R.id.btn_income) ? 1 : 0);
+            syncFieldsFromState();
             setupCategoryGrid();
-            selectDefaultCategory();
+            updateSelectedCategoryView();
         });
     }
 
@@ -170,7 +187,10 @@ public class AddRecordFragment extends Fragment {
         for (CategoryAdapter.Category c : categories) list.add(c);
 
         CategoryAdapter adapter = new CategoryAdapter(list);
-        adapter.setOnCategoryClickListener(category -> selectedCategoryId = category.id);
+        adapter.setOnCategoryClickListener(category -> {
+            formState.selectCategory(category.id);
+            syncFieldsFromState();
+        });
 
         binding.rvCategories.setLayoutManager(new GridLayoutManager(requireContext(), 5));
         binding.rvCategories.setAdapter(adapter);
@@ -181,9 +201,19 @@ public class AddRecordFragment extends Fragment {
     }
 
     private void selectDefaultCategory() {
-        selectedCategoryId = 0;
+        formState.selectDefaultCategory();
+        syncFieldsFromState();
+        updateSelectedCategoryView();
+    }
+
+    private void updateSelectedCategoryView() {
         CategoryAdapter adapter = (CategoryAdapter) binding.rvCategories.getAdapter();
-        if (adapter != null) adapter.setSelectedId(0);
+        if (adapter != null) adapter.setSelectedId(selectedCategoryId);
+    }
+
+    private void syncFieldsFromState() {
+        currentType = formState.getCurrentType();
+        selectedCategoryId = formState.getSelectedCategoryId();
     }
 
     private void setupBackButton() {
@@ -196,16 +226,22 @@ public class AddRecordFragment extends Fragment {
     }
 
     private void saveRecord() {
+        if (selectedCategoryId < 0) {
+            Toast.makeText(requireContext(), R.string.select_category, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String amountStr = binding.etAmount.getText().toString().trim();
         if (amountStr.isEmpty()) {
             Toast.makeText(requireContext(), R.string.amount_empty, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        double amount;
+        long amountFen;
         try {
-            amount = Double.parseDouble(amountStr);
-            if (amount <= 0) throw new NumberFormatException();
+            double yuan = Double.parseDouble(amountStr);
+            if (yuan <= 0) throw new NumberFormatException();
+            amountFen = Math.round(yuan * 100);
         } catch (NumberFormatException e) {
             Toast.makeText(requireContext(), R.string.amount_invalid, Toast.LENGTH_SHORT).show();
             return;
@@ -226,7 +262,7 @@ public class AddRecordFragment extends Fragment {
         String note = binding.etNote.getText().toString().trim();
         long time = selectedTime.getTimeInMillis();
 
-        Record record = new Record(currentType, amount, selectedCategoryId, categoryName, categoryIcon, note, time);
+        Record record = new Record(currentType, amountFen, selectedCategoryId, categoryName, categoryIcon, note, time);
 
         executor.execute(() -> {
             RecordDao dao = db.recordDao();
@@ -236,8 +272,10 @@ public class AddRecordFragment extends Fragment {
             } else {
                 dao.insert(record);
             }
-            if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> {
+                    if (binding == null || !isAdded()) return;
                     Toast.makeText(requireContext(), R.string.save_success, Toast.LENGTH_SHORT).show();
                     Navigation.findNavController(requireView()).popBackStack();
                 });
@@ -248,20 +286,24 @@ public class AddRecordFragment extends Fragment {
     private void loadRecord(long recordId) {
         executor.execute(() -> {
             Record record = db.recordDao().getById(recordId);
-            if (record != null && getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
-                    currentType = record.getType();
-                    selectedCategoryId = record.getCategoryId();
+            Activity activity = getActivity();
+            if (record != null && activity != null) {
+                activity.runOnUiThread(() -> {
+                    if (binding == null || !isAdded()) return;
+                    formState.loadExistingRecord(record.getType(), record.getCategoryId());
+                    syncFieldsFromState();
                     selectedTime.setTimeInMillis(record.getTime());
 
                     // 切换类型按钮
+                    loadingRecord = true;
                     if (currentType == 1) {
                         binding.btnIncome.setChecked(true);
                     } else {
                         binding.btnExpense.setChecked(true);
                     }
+                    loadingRecord = false;
 
-                    binding.etAmount.setText(String.valueOf(record.getAmount()));
+                    binding.etAmount.setText(String.format(Locale.getDefault(), "%.2f", record.getAmount() / 100.0));
                     binding.etNote.setText(record.getNote());
                     updateTimeDisplay();
                     setupCategoryGrid();
@@ -274,8 +316,19 @@ public class AddRecordFragment extends Fragment {
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("currentType", currentType);
+        outState.putInt("selectedCategoryId", selectedCategoryId);
+        outState.putLong("selectedTime", selectedTime.getTimeInMillis());
+        outState.putLong("editRecordId", editRecordId);
+        outState.putBoolean("isEditMode", isEditMode);
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
+        executor.shutdown();
         binding = null;
     }
 }

@@ -1,5 +1,6 @@
 package com.sky.account.ui.home;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,12 +15,16 @@ import com.sky.account.R;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentHomeBinding;
+import com.sky.account.util.CurrencyFormatter;
 
 import java.util.Calendar;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class HomeFragment extends Fragment {
 
     private FragmentHomeBinding binding;
+    private ExecutorService executor;
 
     @Nullable
     @Override
@@ -32,6 +37,8 @@ public class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        executor = Executors.newSingleThreadExecutor();
 
         // 快捷分类点击 → 跳转新增记账
         View.OnClickListener quickAddListener = v -> {
@@ -62,7 +69,7 @@ public class HomeFragment extends Fragment {
 
     private void loadSummary() {
         AppDatabase db = AppDatabase.getInstance(requireContext());
-        new Thread(() -> {
+        executor.execute(() -> {
             // 今日时间范围
             Calendar today = Calendar.getInstance();
             today.set(Calendar.HOUR_OF_DAY, 0);
@@ -88,29 +95,31 @@ public class HomeFragment extends Fragment {
             RecordDao.MonthlySummary todaySummary = dao.getMonthlySummary(todayStart, todayEnd);
             RecordDao.MonthlySummary monthSummary = dao.getMonthlySummary(monthStartTime, monthEndTime);
 
-            if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
-                    if (binding == null) return;
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> {
+                    if (binding == null || !isAdded()) return;
 
-                    double todayExp = todaySummary != null ? todaySummary.expense : 0;
-                    double todayInc = todaySummary != null ? todaySummary.income : 0;
-                    binding.tvTodayExpense.setText(String.format("¥%.2f", todayExp));
-                    binding.tvTodayIncome.setText(String.format("¥%.2f", todayInc));
-                    binding.tvTodayNet.setText(String.format("¥%.2f", todayInc - todayExp));
+                    long todayExp = todaySummary != null ? todaySummary.expense : 0;
+                    long todayInc = todaySummary != null ? todaySummary.income : 0;
+                    binding.tvTodayExpense.setText(CurrencyFormatter.formatYuan(todayExp));
+                    binding.tvTodayIncome.setText(CurrencyFormatter.formatYuan(todayInc));
+                    binding.tvTodayNet.setText(CurrencyFormatter.formatYuan(todayInc - todayExp));
 
-                    double monthExp = monthSummary != null ? monthSummary.expense : 0;
-                    double monthInc = monthSummary != null ? monthSummary.income : 0;
-                    binding.tvMonthExpense.setText(String.format("¥%.2f", monthExp));
-                    binding.tvMonthIncome.setText(String.format("¥%.2f", monthInc));
-                    binding.tvMonthNet.setText(String.format("¥%.2f", monthInc - monthExp));
+                    long monthExp = monthSummary != null ? monthSummary.expense : 0;
+                    long monthInc = monthSummary != null ? monthSummary.income : 0;
+                    binding.tvMonthExpense.setText(CurrencyFormatter.formatYuan(monthExp));
+                    binding.tvMonthIncome.setText(CurrencyFormatter.formatYuan(monthInc));
+                    binding.tvMonthNet.setText(CurrencyFormatter.formatYuan(monthInc - monthExp));
                 });
             }
-        }).start();
+        });
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        executor.shutdown();
         binding = null;
     }
 }

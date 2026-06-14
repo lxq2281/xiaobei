@@ -1,5 +1,6 @@
 package com.sky.account.data.dao;
 
+import androidx.annotation.Nullable;
 import androidx.room.Dao;
 import androidx.room.Delete;
 import androidx.room.Insert;
@@ -22,12 +23,14 @@ public interface RecordDao {
     @Delete
     void delete(Record record);
 
+    @Nullable
     @Query("SELECT * FROM records WHERE id = :id")
     Record getById(long id);
 
     @Query("SELECT * FROM records WHERE time >= :startTime AND time < :endTime ORDER BY time DESC")
     List<Record> getByTimeRange(long startTime, long endTime);
 
+    @Nullable
     @Query("SELECT SUM(CASE WHEN type = 0 THEN amount ELSE 0 END) AS expense, " +
            "SUM(CASE WHEN type = 1 THEN amount ELSE 0 END) AS income, " +
            "COUNT(*) AS count " +
@@ -35,12 +38,13 @@ public interface RecordDao {
     MonthlySummary getMonthlySummary(long startTime, long endTime);
 
     /** 月度分类汇总（用于饼图） */
-    @Query("SELECT categoryName, categoryIcon, type, SUM(amount) AS total " +
+    @Query("SELECT categoryId, categoryName, categoryIcon, type, SUM(amount) AS total " +
            "FROM records WHERE time >= :startTime AND time < :endTime " +
-           "GROUP BY categoryId, type ORDER BY total DESC")
+           "GROUP BY categoryId, categoryName, categoryIcon, type ORDER BY total DESC")
     List<CategorySummary> getCategorySummary(long startTime, long endTime);
 
     /** 年度汇总 */
+    @Nullable
     @Query("SELECT SUM(CASE WHEN type = 0 THEN amount ELSE 0 END) AS expense, " +
            "SUM(CASE WHEN type = 1 THEN amount ELSE 0 END) AS income, " +
            "COUNT(*) AS count " +
@@ -53,15 +57,16 @@ public interface RecordDao {
     int getExpenseDays(long startTime, long endTime);
 
     class MonthlySummary {
-        public double expense;
-        public double income;
+        public long expense;
+        public long income;
         public int count;
     }
 
     class CategorySummary {
+        public int categoryId;
         public String categoryName;
         public int categoryIcon;
         public int type;
-        public double total;
+        public long total;
     }
 }

@@ -1,5 +1,6 @@
 package com.sky.account.ui.stats;
 
+import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -20,14 +21,13 @@ import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.PercentFormatter;
-import com.github.mikephil.charting.utils.ColorTemplate;
-import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.sky.account.AppApplication;
 import com.sky.account.R;
+import com.sky.account.data.CategoryIconResolver;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentStatsBinding;
+import com.sky.account.util.CurrencyFormatter;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -39,7 +39,8 @@ public class StatsFragment extends Fragment {
 
     private FragmentStatsBinding binding;
     private RecordDao recordDao;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private ExecutorService executor;
+    private boolean viewCreated = false;
 
     // 0 = 月度, 1 = 年度
     private int statsMode = 0;
@@ -72,6 +73,16 @@ public class StatsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         AppApplication app = (AppApplication) requireActivity().getApplication();
         recordDao = app.getDatabase().recordDao();
+        executor = Executors.newSingleThreadExecutor();
+        viewCreated = true;
+
+        if (savedInstanceState != null) {
+            statsMode = savedInstanceState.getInt("statsMode", 0);
+            long savedPeriod = savedInstanceState.getLong("currentPeriod", -1);
+            if (savedPeriod >= 0) {
+                currentPeriod.setTimeInMillis(savedPeriod);
+            }
+        }
 
         setupToggle();
         setupPeriodSelector();
@@ -80,9 +91,20 @@ public class StatsFragment extends Fragment {
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("statsMode", statsMode);
+        outState.putLong("currentPeriod", currentPeriod.getTimeInMillis());
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
-        loadData();
+        if (viewCreated) {
+            viewCreated = false;
+        } else {
+            loadData();
+        }
     }
 
     private void setupToggle() {
@@ -123,7 +145,7 @@ public class StatsFragment extends Fragment {
         if (statsMode == 0) {
             int year = currentPeriod.get(Calendar.YEAR);
             int month = currentPeriod.get(Calendar.MONTH) + 1;
-            binding.tvPeriod.setText(year + "年" + month + "月");
+            binding.tvPeriod.setText(getString(R.string.stats_month_format, year, month));
         } else {
             int year = currentPeriod.get(Calendar.YEAR);
             binding.tvPeriod.setText(getString(R.string.stats_year_format, year));
@@ -179,9 +201,10 @@ public class StatsFragment extends Fragment {
             List<RecordDao.CategorySummary> categorySummaries = recordDao.getCategorySummary(startTime, endTime);
             int expenseDays = recordDao.getExpenseDays(startTime, endTime);
 
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                if (binding == null) return;
+            Activity activity = getActivity();
+            if (activity == null) return;
+            activity.runOnUiThread(() -> {
+                if (binding == null || !isAdded()) return;
                 updateUI(summary, categorySummaries, expenseDays, startTime, endTime);
             });
         });
@@ -203,24 +226,24 @@ public class StatsFragment extends Fragment {
         }
 
         // 汇总数据
-        binding.tvIncome.setText(String.format(Locale.CHINA, "¥%.2f", summary.income));
-        binding.tvExpense.setText(String.format(Locale.CHINA, "¥%.2f", summary.expense));
-        double net = summary.income - summary.expense;
-        binding.tvNetIncome.setText(String.format(Locale.CHINA, "¥%.2f", net));
+        binding.tvIncome.setText(CurrencyFormatter.formatYuan(summary.income));
+        binding.tvExpense.setText(CurrencyFormatter.formatYuan(summary.expense));
+        long net = summary.income - summary.expense;
+        binding.tvNetIncome.setText(CurrencyFormatter.formatYuan(net));
         binding.tvRecordCount.setText(getString(R.string.stats_record_count, summary.count));
 
         // 日均支出（仅月度模式显示）
         if (statsMode == 0) {
             int daysInMonth = currentPeriod.getActualMaximum(Calendar.DAY_OF_MONTH);
-            double dailyAvg = daysInMonth > 0 ? summary.expense / daysInMonth : 0;
+            double dailyAvgYuan = daysInMonth > 0 ? summary.expense / 100.0 / daysInMonth : 0;
             binding.tvDailyAvg.setText(getString(R.string.stats_daily_avg_expense) +
-                    " " + String.format(Locale.CHINA, "¥%.2f", dailyAvg));
+                    " " + String.format(Locale.CHINA, "¥%.2f", dailyAvgYuan));
             binding.tvDailyAvg.setVisibility(View.VISIBLE);
         } else {
             // 年度模式：显示有记录天数的日均
-            double dailyAvg = expenseDays > 0 ? summary.expense / expenseDays : 0;
+            double dailyAvgYuan = expenseDays > 0 ? summary.expense / 100.0 / expenseDays : 0;
             binding.tvDailyAvg.setText(getString(R.string.stats_daily_avg_expense) +
-                    " " + String.format(Locale.CHINA, "¥%.2f", dailyAvg));
+                    " " + String.format(Locale.CHINA, "¥%.2f", dailyAvgYuan));
             binding.tvDailyAvg.setVisibility(View.VISIBLE);
         }
 
@@ -258,13 +281,13 @@ public class StatsFragment extends Fragment {
         }
     }
 
-    private void setupPieChart(PieChart chart, List<RecordDao.CategorySummary> categories, double total) {
+    private void setupPieChart(PieChart chart, List<RecordDao.CategorySummary> categories, long total) {
         List<PieEntry> entries = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
 
         for (int i = 0; i < categories.size(); i++) {
             RecordDao.CategorySummary cs = categories.get(i);
-            float percent = (float) (cs.total / total * 100);
+            float percent = total > 0 ? (float) ((double) cs.total / total * 100) : 0;
             entries.add(new PieEntry(percent, cs.categoryName));
             colors.add(PIE_COLORS[i % PIE_COLORS.length]);
         }
@@ -294,12 +317,12 @@ public class StatsFragment extends Fragment {
         chart.invalidate();
     }
 
-    private void setupLegend(LinearLayout container, List<RecordDao.CategorySummary> categories, double total) {
+    private void setupLegend(LinearLayout container, List<RecordDao.CategorySummary> categories, long total) {
         container.removeAllViews();
 
         for (int i = 0; i < categories.size(); i++) {
             RecordDao.CategorySummary cs = categories.get(i);
-            float percent = (float) (cs.total / total * 100);
+            float percent = total > 0 ? (float) ((double) cs.total / total * 100) : 0;
             int color = PIE_COLORS[i % PIE_COLORS.length];
 
             LinearLayout row = new LinearLayout(requireContext());
@@ -320,7 +343,12 @@ public class StatsFragment extends Fragment {
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(20), dp(20));
             iconParams.setMarginEnd(dp(6));
             icon.setLayoutParams(iconParams);
-            icon.setImageResource(cs.categoryIcon);
+            icon.setImageResource(CategoryIconResolver.resolve(
+                    cs.type,
+                    cs.categoryId,
+                    cs.categoryName,
+                    cs.categoryIcon
+            ));
             row.addView(icon);
 
             // 分类名
@@ -342,7 +370,7 @@ public class StatsFragment extends Fragment {
 
             // 金额
             TextView amountTv = new TextView(requireContext());
-            amountTv.setText(String.format(Locale.CHINA, "¥%.2f", cs.total));
+            amountTv.setText(CurrencyFormatter.formatYuan(cs.total));
             amountTv.setTextSize(14);
             amountTv.setTextColor(Color.parseColor("#333333"));
             amountTv.setTypeface(null, Typeface.BOLD);
@@ -375,6 +403,7 @@ public class StatsFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        executor.shutdown();
         binding = null;
     }
 }

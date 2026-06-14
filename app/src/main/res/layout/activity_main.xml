@@ -38,8 +38,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@color/card_background"
-        app:itemIconTint="@null"
+        android:background="@drawable/bg_nav_bar"
+        android:elevation="10dp"
+        app:itemIconTint="@color/selector_nav_icon"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 
