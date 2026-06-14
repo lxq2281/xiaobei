@@ -321,7 +321,6 @@ public class StatsFragment extends Fragment {
             iconParams.setMarginEnd(dp(6));
             icon.setLayoutParams(iconParams);
             icon.setImageResource(cs.categoryIcon);
-            icon.setColorFilter(color);
             row.addView(icon);
 
             // 分类名

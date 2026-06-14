@@ -47,16 +47,16 @@ public class AddRecordFragment extends Fragment {
 
     // 支出分类
     private static final CategoryAdapter.Category[] EXPENSE_CATEGORIES = {
-            new CategoryAdapter.Category(0, "餐饮", R.drawable.ic_dining, 0),
-            new CategoryAdapter.Category(1, "交通", R.drawable.ic_directions_car, 0),
-            new CategoryAdapter.Category(2, "购物", R.drawable.ic_shopping_bag, 0),
-            new CategoryAdapter.Category(4, "日用品", R.drawable.ic_shopping_cart, 0),
-            new CategoryAdapter.Category(5, "娱乐", R.drawable.ic_movie, 0),
-            new CategoryAdapter.Category(6, "居住", R.drawable.ic_house, 0),
-            new CategoryAdapter.Category(7, "通讯", R.drawable.ic_phone, 0),
-            new CategoryAdapter.Category(8, "医疗", R.drawable.ic_local_hospital, 0),
-            new CategoryAdapter.Category(9, "教育", R.drawable.ic_school, 0),
-            new CategoryAdapter.Category(10, "礼金", R.drawable.ic_card_giftcard, 0),
+            new CategoryAdapter.Category(0, "餐饮", R.drawable.food, 0),
+            new CategoryAdapter.Category(1, "交通", R.drawable.traffic, 0),
+            new CategoryAdapter.Category(2, "购物", R.drawable.shopping, 0),
+            new CategoryAdapter.Category(4, "日用品", R.drawable.daily_necessities, 0),
+            new CategoryAdapter.Category(5, "娱乐", R.drawable.joy, 0),
+            new CategoryAdapter.Category(6, "居住", R.drawable.rent, 0),
+            new CategoryAdapter.Category(7, "通讯", R.drawable.phone_bill, 0),
+            new CategoryAdapter.Category(8, "医疗", R.drawable.medical_fee, 0),
+            new CategoryAdapter.Category(9, "教育", R.drawable.education, 0),
+            new CategoryAdapter.Category(10, "礼金", R.drawable.social_obligations, 0),
     };
 
     // 收入分类
@@ -85,6 +85,9 @@ public class AddRecordFragment extends Fragment {
         editRecordId = getArguments() != null ? getArguments().getLong("recordId", -1) : -1;
         isEditMode = editRecordId > 0;
 
+        // 读取从首页快捷分类传入的 categoryId
+        long quickCategoryId = getArguments() != null ? getArguments().getLong("categoryId", -1) : -1;
+
         setupTypeToggle();
         setupAmountInput();
         setupTimePicker();
@@ -97,7 +100,13 @@ public class AddRecordFragment extends Fragment {
             loadRecord(editRecordId);
         } else {
             updateTimeDisplay();
-            selectDefaultCategory();
+            if (quickCategoryId >= 0) {
+                selectedCategoryId = (int) quickCategoryId;
+                CategoryAdapter adapter = (CategoryAdapter) binding.rvCategories.getAdapter();
+                if (adapter != null) adapter.setSelectedId(selectedCategoryId);
+            } else {
+                selectDefaultCategory();
+            }
         }
     }
 

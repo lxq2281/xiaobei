@@ -2,14 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/homeFragment"
-        android:icon="@drawable/ic_home"
+        android:icon="@drawable/home"
         android:title="@string/tab_home" />
     <item
         android:id="@+id/billListFragment"
-        android:icon="@drawable/ic_receipt"
+        android:icon="@drawable/orders"
         android:title="@string/tab_bill" />
     <item
         android:id="@+id/statsFragment"
-        android:icon="@drawable/ic_pie_chart"
+        android:icon="@drawable/statistic"
         android:title="@string/tab_stats" />
 </menu>

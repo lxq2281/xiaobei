@@ -44,7 +44,7 @@ public class HomeFragment extends Fragment {
 
             Bundle args = new Bundle();
             args.putLong("recordId", -1);
-            args.putInt("categoryId", categoryId);
+            args.putLong("categoryId", categoryId);
             Navigation.findNavController(v).navigate(R.id.action_home_to_add, args);
         };
 

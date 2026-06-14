@@ -259,8 +259,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@drawable/ic_dining"
-                        app:tint="@color/primary" />
+                        android:src="@drawable/food" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -291,8 +290,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@drawable/ic_directions_car"
-                        app:tint="@color/primary" />
+                        android:src="@drawable/traffic" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -323,8 +321,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@drawable/ic_shopping_bag"
-                        app:tint="@color/primary" />
+                        android:src="@drawable/shopping" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -354,8 +351,7 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@drawable/ic_shopping_cart"
-                        app:tint="@color/primary" />
+                        android:src="@drawable/daily_necessities" />
 
                     <TextView
                         android:layout_width="wrap_content"
