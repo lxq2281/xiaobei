@@ -23,6 +23,7 @@ import com.sky.account.data.dao.RecordDao;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.model.Record;
 import com.sky.account.databinding.FragmentAddRecordBinding;
+import com.sky.account.util.AppExecutors;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -30,7 +31,6 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class AddRecordFragment extends Fragment {
 
@@ -82,7 +82,7 @@ public class AddRecordFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
-        executor = Executors.newSingleThreadExecutor();
+        executor = AppExecutors.newSingleThreadExecutor();
 
         editRecordId = getArguments() != null ? getArguments().getLong("recordId", -1) : -1;
         isEditMode = editRecordId > 0;
@@ -304,7 +304,8 @@ public class AddRecordFragment extends Fragment {
                     loadingRecord = false;
 
                     binding.etAmount.setText(String.format(Locale.getDefault(), "%.2f", record.getAmount() / 100.0));
-                    binding.etNote.setText(record.getNote());
+                    String note = record.getNote();
+                    binding.etNote.setText(note != null ? note : "");
                     updateTimeDisplay();
                     setupCategoryGrid();
 

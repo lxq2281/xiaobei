@@ -11,19 +11,21 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 
+import com.sky.account.AppApplication;
 import com.sky.account.R;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentHomeBinding;
+import com.sky.account.util.AppExecutors;
 import com.sky.account.util.CurrencyFormatter;
 
 import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class HomeFragment extends Fragment {
 
     private FragmentHomeBinding binding;
+    private AppDatabase db;
     private ExecutorService executor;
 
     @Nullable
@@ -38,7 +40,8 @@ public class HomeFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        executor = Executors.newSingleThreadExecutor();
+        db = ((AppApplication) requireActivity().getApplication()).getDatabase();
+        executor = AppExecutors.newSingleThreadExecutor();
 
         // 快捷分类点击 → 跳转新增记账
         View.OnClickListener quickAddListener = v -> {
@@ -68,7 +71,6 @@ public class HomeFragment extends Fragment {
     }
 
     private void loadSummary() {
-        AppDatabase db = AppDatabase.getInstance(requireContext());
         executor.execute(() -> {
             // 今日时间范围
             Calendar today = Calendar.getInstance();

@@ -20,6 +20,7 @@ import com.sky.account.data.dao.RecordDao;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.model.Record;
 import com.sky.account.databinding.FragmentBillListBinding;
+import com.sky.account.util.AppExecutors;
 import com.sky.account.util.CurrencyFormatter;
 
 import java.text.SimpleDateFormat;
@@ -27,7 +28,6 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class BillListFragment extends Fragment {
 
@@ -51,7 +51,7 @@ public class BillListFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
-        executor = Executors.newSingleThreadExecutor();
+        executor = AppExecutors.newSingleThreadExecutor();
         viewCreated = true;
 
         if (savedInstanceState != null) {

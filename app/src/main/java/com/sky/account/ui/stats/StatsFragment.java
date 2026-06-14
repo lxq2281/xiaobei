@@ -26,6 +26,7 @@ import com.sky.account.R;
 import com.sky.account.data.CategoryIconResolver;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentStatsBinding;
+import com.sky.account.util.AppExecutors;
 import com.sky.account.util.CurrencyFormatter;
 
 import java.util.ArrayList;
@@ -33,7 +34,6 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class StatsFragment extends Fragment {
 
@@ -73,7 +73,7 @@ public class StatsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         AppApplication app = (AppApplication) requireActivity().getApplication();
         recordDao = app.getDatabase().recordDao();
-        executor = Executors.newSingleThreadExecutor();
+        executor = AppExecutors.newSingleThreadExecutor();
         viewCreated = true;
 
         if (savedInstanceState != null) {
@@ -288,7 +288,8 @@ public class StatsFragment extends Fragment {
         for (int i = 0; i < categories.size(); i++) {
             RecordDao.CategorySummary cs = categories.get(i);
             float percent = total > 0 ? (float) ((double) cs.total / total * 100) : 0;
-            entries.add(new PieEntry(percent, cs.categoryName));
+            String label = cs.categoryName != null ? cs.categoryName : "";
+            entries.add(new PieEntry(percent, label));
             colors.add(PIE_COLORS[i % PIE_COLORS.length]);
         }
 
@@ -355,7 +356,7 @@ public class StatsFragment extends Fragment {
             TextView name = new TextView(requireContext());
             LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
             name.setLayoutParams(nameParams);
-            name.setText(cs.categoryName);
+            name.setText(cs.categoryName != null ? cs.categoryName : "");
             name.setTextSize(14);
             name.setTextColor(Color.parseColor("#333333"));
             row.addView(name);

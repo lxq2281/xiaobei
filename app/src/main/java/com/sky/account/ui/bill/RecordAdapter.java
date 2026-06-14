@@ -82,7 +82,8 @@ public class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                     record.getCategoryName(),
                     record.getCategoryIcon()
             ));
-            h.tvCategory.setText(record.getCategoryName());
+            String catName = record.getCategoryName();
+            h.tvCategory.setText(catName != null ? catName : "");
 
             String note = record.getNote();
             if (note != null && !note.isEmpty()) {
