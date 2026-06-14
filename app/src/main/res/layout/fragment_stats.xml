@@ -14,7 +14,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:background="@color/white">
+        android:background="@color/background">
 
         <TextView
             android:layout_width="0dp"
@@ -36,26 +36,26 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMonthly"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:text="@string/stats_monthly"
                 android:textSize="13sp"
                 android:textColor="@color/primary"
                 app:strokeColor="@color/primary"
-                app:cornerRadius="18dp"
+                app:cornerRadius="24dp"
                 app:rippleColor="#203B82F6" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnYearly"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:text="@string/stats_yearly"
                 android:textSize="13sp"
                 android:textColor="@color/primary"
                 app:strokeColor="@color/primary"
-                app:cornerRadius="18dp"
+                app:cornerRadius="24dp"
                 app:rippleColor="#203B82F6" />
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -83,12 +83,12 @@
 
                 <ImageView
                     android:id="@+id/btnPrev"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:src="@drawable/ic_chevron_left"
-                    android:padding="6dp"
+                    android:padding="8dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="上一个" />
+                    android:contentDescription="@string/prev" />
 
                 <TextView
                     android:id="@+id/tvPeriod"
@@ -103,12 +103,12 @@
 
                 <ImageView
                     android:id="@+id/btnNext"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:padding="6dp"
+                    android:padding="8dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="下一个" />
+                    android:contentDescription="@string/next" />
 
             </LinearLayout>
 
@@ -125,15 +125,15 @@
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:src="@drawable/ic_receipt"
-                    android:tint="@color/text_hint"
-                    android:contentDescription="暂无数据" />
+                    android:tint="@color/text_secondary"
+                    android:contentDescription="@string/stats_no_data" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/stats_no_data"
                     android:textSize="16sp"
-                    android:textColor="@color/text_hint"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginTop="12dp" />
 
             </LinearLayout>

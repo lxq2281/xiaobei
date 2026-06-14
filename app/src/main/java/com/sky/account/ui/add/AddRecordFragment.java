@@ -50,9 +50,9 @@ public class AddRecordFragment extends Fragment {
             new CategoryAdapter.Category(0, "餐饮", R.drawable.ic_dining, 0),
             new CategoryAdapter.Category(1, "交通", R.drawable.ic_directions_car, 0),
             new CategoryAdapter.Category(2, "购物", R.drawable.ic_shopping_bag, 0),
-            new CategoryAdapter.Category(4, "日用", R.drawable.ic_shopping_cart, 0),
+            new CategoryAdapter.Category(4, "日用品", R.drawable.ic_shopping_cart, 0),
             new CategoryAdapter.Category(5, "娱乐", R.drawable.ic_movie, 0),
-            new CategoryAdapter.Category(6, "居住", R.drawable.ic_home, 0),
+            new CategoryAdapter.Category(6, "居住", R.drawable.ic_house, 0),
             new CategoryAdapter.Category(7, "通讯", R.drawable.ic_phone, 0),
             new CategoryAdapter.Category(8, "医疗", R.drawable.ic_local_hospital, 0),
             new CategoryAdapter.Category(9, "教育", R.drawable.ic_school, 0),
@@ -65,7 +65,7 @@ public class AddRecordFragment extends Fragment {
             new CategoryAdapter.Category(1, "奖金", R.drawable.ic_card_giftcard, 1),
             new CategoryAdapter.Category(2, "兼职", R.drawable.ic_work, 1),
             new CategoryAdapter.Category(3, "理财", R.drawable.ic_trending_up, 1),
-            new CategoryAdapter.Category(4, "其他收入", R.drawable.ic_dining, 1),
+            new CategoryAdapter.Category(4, "其他收入", R.drawable.ic_more_horiz, 1),
     };
 
     @Nullable

@@ -33,7 +33,7 @@
     <string name="cat_dining">餐饮</string>
     <string name="cat_transport">交通</string>
     <string name="cat_shopping">购物</string>
-    <string name="cat_daily">日用</string>
+    <string name="cat_daily">日用品</string>
     <string name="cat_entertainment">娱乐</string>
     <string name="cat_housing">居住</string>
     <string name="cat_communication">通讯</string>
@@ -58,4 +58,6 @@
     <string name="stats_record_count">%d 笔</string>
     <string name="stats_percent_format">%.1f%%</string>
     <string name="stats_year_format">%d年</string>
+    <string name="prev">上一个</string>
+    <string name="next">下一个</string>
 </resources>
