@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">记账本</string>
+    <string name="app_name">小贝记账</string>
     <string name="tab_home">首页</string>
     <string name="tab_bill">账单</string>
     <string name="tab_stats">统计</string>
