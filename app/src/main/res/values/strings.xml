@@ -45,4 +45,17 @@
     <string name="cat_parttime">兼职</string>
     <string name="cat_bonus">奖金</string>
     <string name="cat_other_income">其他收入</string>
+
+    <!-- 统计页面 -->
+    <string name="stats_monthly">月度</string>
+    <string name="stats_yearly">年度</string>
+    <string name="stats_expense_ratio">支出占比</string>
+    <string name="stats_income_ratio">收入占比</string>
+    <string name="stats_monthly_overview">月度概览</string>
+    <string name="stats_yearly_overview">年度概览</string>
+    <string name="stats_daily_avg_expense">日均支出</string>
+    <string name="stats_no_data">暂无数据</string>
+    <string name="stats_record_count">%d 笔</string>
+    <string name="stats_percent_format">%.1f%%</string>
+    <string name="stats_year_format">%d年</string>
 </resources>

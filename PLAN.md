@@ -148,7 +148,7 @@
 - [x] 长按记录 → 删除确认弹窗
 
 ### 阶段 5：数据统计（1 天）
-- [ ] `fragment_stats.xml` + `StatsFragment.java`
+- [x] `fragment_stats.xml` + `StatsFragment.java`
   - 月度/年度切换 Tab
   - 月份选择器
   - 汇总卡片：收入 / 支出 / 净收入 / 笔数

@@ -40,6 +40,18 @@ public interface RecordDao {
            "GROUP BY categoryId, type ORDER BY total DESC")
     List<CategorySummary> getCategorySummary(long startTime, long endTime);
 
+    /** 年度汇总 */
+    @Query("SELECT SUM(CASE WHEN type = 0 THEN amount ELSE 0 END) AS expense, " +
+           "SUM(CASE WHEN type = 1 THEN amount ELSE 0 END) AS income, " +
+           "COUNT(*) AS count " +
+           "FROM records WHERE time >= :startTime AND time < :endTime")
+    MonthlySummary getYearlySummary(long startTime, long endTime);
+
+    /** 年度每天的平均支出天数（有记录的天数） */
+    @Query("SELECT COUNT(DISTINCT CAST(time / 86400000 AS INTEGER)) " +
+           "FROM records WHERE type = 0 AND time >= :startTime AND time < :endTime")
+    int getExpenseDays(long startTime, long endTime);
+
     class MonthlySummary {
         public double expense;
         public double income;
