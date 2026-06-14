@@ -1,6 +1,7 @@
 package com.sky.account.data.model;
 
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 @Entity(tableName = "records")
@@ -17,6 +18,17 @@ public class Record {
     private long time;          // 时间戳
 
     public Record() {
+    }
+
+    @Ignore
+    public Record(int type, double amount, int categoryId, String categoryName, int categoryIcon, String note, long time) {
+        this.type = type;
+        this.amount = amount;
+        this.categoryId = categoryId;
+        this.categoryName = categoryName;
+        this.categoryIcon = categoryIcon;
+        this.note = note;
+        this.time = time;
     }
 
     // Getters & Setters

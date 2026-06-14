@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Personal bookkeeping Android app ("记账本"), package `com.sky.account`. Single-Activity + Navigation + Fragments architecture. Written in Java, no Kotlin source. Currently at template stage — see `PLAN.md` (Chinese) for the full 6-phase development plan.
+Personal bookkeeping Android app ("记账本"), package `com.sky.account`. Single-Activity + Navigation + Fragments architecture. Written in Java, no Kotlin source. Phase 1-3 complete (基础框架 + 首页导航 + 新增/编辑记账) — see `PLAN.md` (Chinese) for the full 6-phase development plan.
 
 ## Build Commands
 
@@ -55,6 +55,7 @@ com.sky.account/
   data/dao/RecordDao.java
   ui/home/HomeFragment.java
   ui/add/AddRecordFragment.java
+  ui/add/CategoryAdapter.java
   ui/bill/BillListFragment.java
   ui/bill/RecordAdapter.java
   ui/stats/StatsFragment.java

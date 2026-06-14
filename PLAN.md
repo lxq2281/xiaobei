@@ -124,16 +124,16 @@
 - [x] 首页 FAB → 跳转 AddRecordFragment（recordId = -1）
 
 ### 阶段 3：新增/编辑记账（1 天）
-- [ ] `fragment_add_record.xml` + `AddRecordFragment.java`
+- [x] `fragment_add_record.xml` + `AddRecordFragment.java`
   - 顶部：← 返回 | 标题 | 保存按钮
   - 支出/收入切换（MaterialButtonToggleGroup）
   - 金额输入区（大字体数字 + 小键盘风格）
   - 分类选择网格（根据 type 动态切换支出/收入分类，图标高亮选中态）
   - 备注输入框（选填，200 字限制）
   - 时间选择（默认当前，点击弹出日期时间选择器）
-- [ ] 金额输入逻辑：支持小数点，最多两位小数
-- [ ] 保存到 Room，保存成功后返回上一页
-- [ ] 编辑模式：接收 recordId 参数，加载已有记录并回填表单
+- [x] 金额输入逻辑：支持小数点，最多两位小数
+- [x] 保存到 Room，保存成功后返回上一页
+- [x] 编辑模式：接收 recordId 参数，加载已有记录并回填表单
 
 ### 阶段 4：账单列表（1 天）
 - [ ] `fragment_bill_list.xml` + `BillListFragment.java`
