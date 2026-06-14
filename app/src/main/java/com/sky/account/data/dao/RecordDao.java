@@ -51,10 +51,14 @@ public interface RecordDao {
            "FROM records WHERE time >= :startTime AND time < :endTime")
     MonthlySummary getYearlySummary(long startTime, long endTime);
 
-    /** 年度每天的平均支出天数（有记录的天数） */
+    /** 年度每天的平均支出天数（有记录的天数）— UTC 版，保留兼容 */
     @Query("SELECT COUNT(DISTINCT CAST(time / 86400000 AS INTEGER)) " +
            "FROM records WHERE type = 0 AND time >= :startTime AND time < :endTime")
     int getExpenseDays(long startTime, long endTime);
+
+    /** 获取指定时间范围内所有支出记录的时间戳（用于本地时区天数统计） */
+    @Query("SELECT time FROM records WHERE type = 0 AND time >= :startTime AND time < :endTime")
+    List<Long> getExpenseTimestamps(long startTime, long endTime);
 
     class MonthlySummary {
         public long expense;

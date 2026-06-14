@@ -31,8 +31,11 @@ import com.sky.account.util.CurrencyFormatter;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 
 public class StatsFragment extends Fragment {
@@ -199,7 +202,15 @@ public class StatsFragment extends Fragment {
         executor.execute(() -> {
             RecordDao.MonthlySummary summary = recordDao.getMonthlySummary(startTime, endTime);
             List<RecordDao.CategorySummary> categorySummaries = recordDao.getCategorySummary(startTime, endTime);
-            int expenseDays = recordDao.getExpenseDays(startTime, endTime);
+
+            // 使用本地时区统计有支出的天数（修复 UTC 天数统计不准的问题）
+            List<Long> expenseTimestamps = recordDao.getExpenseTimestamps(startTime, endTime);
+            long offsetMs = TimeZone.getDefault().getRawOffset();
+            Set<Long> distinctDays = new HashSet<>();
+            for (Long ts : expenseTimestamps) {
+                distinctDays.add((ts + offsetMs) / 86400000L);
+            }
+            int expenseDays = distinctDays.size();
 
             Activity activity = getActivity();
             if (activity == null) return;

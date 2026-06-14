@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.data.model.Record;
 
-@Database(entities = {Record.class}, version = 2, exportSchema = true)
+@Database(entities = {Record.class}, version = 3, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -39,6 +39,14 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /** v2→v3: 为 time 列添加索引，提升按时间范围查询的性能 */
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_records_time` ON `records` (`time`)");
+        }
+    };
+
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
@@ -47,7 +55,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "account.db"
-                    ).addMigrations(MIGRATION_1_2)
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                      .build();
                 }
             }

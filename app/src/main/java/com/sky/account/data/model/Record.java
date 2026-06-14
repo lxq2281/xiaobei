@@ -2,9 +2,10 @@ package com.sky.account.data.model;
 
 import androidx.room.Entity;
 import androidx.room.Ignore;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
-@Entity(tableName = "records")
+@Entity(tableName = "records", indices = {@Index("time")})
 public class Record {
 
     @PrimaryKey(autoGenerate = true)
