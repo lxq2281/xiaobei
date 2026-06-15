@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#FF60A5FA</color>
+    <color name="primary_variant">#FF3B82F6</color>
+    <color name="primary_soft">#FF1E293B</color>
+    <color name="income_green">#FF34D399</color>
+    <color name="income_soft">#FF064E3B</color>
+    <color name="expense_red">#FFF87171</color>
+    <color name="expense_soft">#FF450A0A</color>
+
+    <color name="card_background">#FF1E293B</color>
+    <color name="surface_muted">#FF0F172A</color>
+    <color name="card_stroke">#FF334155</color>
+    <color name="text_primary">#FFF1F5F9</color>
+    <color name="text_secondary">#FF94A3B8</color>
+    <color name="background">#FF0F172A</color>
+    <color name="divider">#FF334155</color>
+    <color name="text_hint">#FF64748B</color>
+
+    <color name="ripple_expense">#33F87171</color>
+    <color name="ripple_income">#3334D399</color>
+    <color name="ripple_primary">#1460A5FA</color>
+    <color name="chart_center_text">#FFCBD5E1</color>
+    <color name="chart_legend_text">#FFE2E8F0</color>
+    <color name="chart_legend_divider">#FF334155</color>
+    <color name="chart_legend_percent">#FF94A3B8</color>
+</resources>

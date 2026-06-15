@@ -51,6 +51,9 @@ public class BillListFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
+        if (executor != null && !executor.isShutdown()) {
+            executor.shutdownNow();
+        }
         executor = AppExecutors.newSingleThreadExecutor();
         viewCreated = true;
 
@@ -78,9 +81,11 @@ public class BillListFragment extends Fragment {
         adapter.setOnRecordClickListener(new RecordAdapter.OnRecordClickListener() {
             @Override
             public void onRecordClick(Record record) {
+                View rootView = getView();
+                if (rootView == null) return;
                 Bundle args = new Bundle();
                 args.putLong("recordId", record.getId());
-                Navigation.findNavController(requireView())
+                Navigation.findNavController(rootView)
                         .navigate(R.id.action_bill_to_add, args);
             }
 
@@ -135,8 +140,8 @@ public class BillListFragment extends Fragment {
                         binding.tvMonthExpense.setText(CurrencyFormatter.formatYuan(summary.expense));
                         binding.tvMonthIncome.setText(CurrencyFormatter.formatYuan(summary.income));
                     } else {
-                        binding.tvMonthExpense.setText("¥0.00");
-                        binding.tvMonthIncome.setText("¥0.00");
+                        binding.tvMonthExpense.setText(CurrencyFormatter.formatYuan(0));
+                        binding.tvMonthIncome.setText(CurrencyFormatter.formatYuan(0));
                     }
                 });
             }
@@ -144,17 +149,23 @@ public class BillListFragment extends Fragment {
     }
 
     private void showDeleteDialog(Record record) {
-        new AlertDialog.Builder(requireContext())
+        android.content.Context ctx = getContext();
+        if (ctx == null) return;
+        new AlertDialog.Builder(ctx)
                 .setTitle(R.string.delete_confirm_title)
                 .setMessage(R.string.delete_confirm_message)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
+                    if (executor == null || executor.isShutdown()) return;
                     executor.execute(() -> {
                         db.recordDao().delete(record);
                         Activity activity = getActivity();
                         if (activity != null) {
                             activity.runOnUiThread(() -> {
                                 if (binding == null || !isAdded()) return;
-                                Toast.makeText(requireContext(), R.string.deleted, Toast.LENGTH_SHORT).show();
+                                android.content.Context ctx2 = getContext();
+                                if (ctx2 != null) {
+                                    Toast.makeText(ctx2, R.string.deleted, Toast.LENGTH_SHORT).show();
+                                }
                                 loadRecords();
                             });
                         }
@@ -176,11 +187,12 @@ public class BillListFragment extends Fragment {
 
     private long getMonthEnd(Calendar cal) {
         Calendar end = (Calendar) cal.clone();
-        end.set(Calendar.DAY_OF_MONTH, end.getActualMaximum(Calendar.DAY_OF_MONTH));
-        end.set(Calendar.HOUR_OF_DAY, 23);
-        end.set(Calendar.MINUTE, 59);
-        end.set(Calendar.SECOND, 59);
-        end.set(Calendar.MILLISECOND, 999);
+        end.set(Calendar.DAY_OF_MONTH, 1);
+        end.add(Calendar.MONTH, 1);
+        end.set(Calendar.HOUR_OF_DAY, 0);
+        end.set(Calendar.MINUTE, 0);
+        end.set(Calendar.SECOND, 0);
+        end.set(Calendar.MILLISECOND, 0);
         return end.getTimeInMillis();
     }
 

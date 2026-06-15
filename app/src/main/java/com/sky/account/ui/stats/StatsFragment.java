@@ -76,6 +76,9 @@ public class StatsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         AppApplication app = (AppApplication) requireActivity().getApplication();
         recordDao = app.getDatabase().recordDao();
+        if (executor != null && !executor.isShutdown()) {
+            executor.shutdownNow();
+        }
         executor = AppExecutors.newSingleThreadExecutor();
         viewCreated = true;
 
@@ -205,10 +208,10 @@ public class StatsFragment extends Fragment {
 
             // 使用本地时区统计有支出的天数（修复 UTC 天数统计不准的问题）
             List<Long> expenseTimestamps = recordDao.getExpenseTimestamps(startTime, endTime);
-            long offsetMs = TimeZone.getDefault().getRawOffset();
             Set<Long> distinctDays = new HashSet<>();
+            TimeZone tz = TimeZone.getDefault();
             for (Long ts : expenseTimestamps) {
-                distinctDays.add((ts + offsetMs) / 86400000L);
+                distinctDays.add((ts + tz.getOffset(ts)) / 86400000L);
             }
             int expenseDays = distinctDays.size();
 
@@ -261,6 +264,17 @@ public class StatsFragment extends Fragment {
         // 分离支出和收入分类
         List<RecordDao.CategorySummary> expenseCategories = new ArrayList<>();
         List<RecordDao.CategorySummary> incomeCategories = new ArrayList<>();
+        if (categorySummaries == null) {
+            binding.pieChartExpense.clear();
+            binding.pieChartIncome.clear();
+            binding.layoutExpenseLegend.removeAllViews();
+            binding.layoutIncomeLegend.removeAllViews();
+            binding.cardExpenseChart.setVisibility(View.GONE);
+            binding.tvExpenseChartTitle.setVisibility(View.GONE);
+            binding.cardIncomeChart.setVisibility(View.GONE);
+            binding.tvIncomeChartTitle.setVisibility(View.GONE);
+            return;
+        }
         for (RecordDao.CategorySummary cs : categorySummaries) {
             if (cs.type == 0) {
                 expenseCategories.add(cs);
@@ -273,7 +287,7 @@ public class StatsFragment extends Fragment {
         if (!expenseCategories.isEmpty()) {
             binding.cardExpenseChart.setVisibility(View.VISIBLE);
             binding.tvExpenseChartTitle.setVisibility(View.VISIBLE);
-            setupPieChart(binding.pieChartExpense, expenseCategories, summary.expense);
+            setupPieChart(binding.pieChartExpense, expenseCategories, summary.expense, true);
             setupLegend(binding.layoutExpenseLegend, expenseCategories, summary.expense);
         } else {
             binding.cardExpenseChart.setVisibility(View.GONE);
@@ -284,7 +298,7 @@ public class StatsFragment extends Fragment {
         if (!incomeCategories.isEmpty()) {
             binding.cardIncomeChart.setVisibility(View.VISIBLE);
             binding.tvIncomeChartTitle.setVisibility(View.VISIBLE);
-            setupPieChart(binding.pieChartIncome, incomeCategories, summary.income);
+            setupPieChart(binding.pieChartIncome, incomeCategories, summary.income, false);
             setupLegend(binding.layoutIncomeLegend, incomeCategories, summary.income);
         } else {
             binding.cardIncomeChart.setVisibility(View.GONE);
@@ -292,7 +306,7 @@ public class StatsFragment extends Fragment {
         }
     }
 
-    private void setupPieChart(PieChart chart, List<RecordDao.CategorySummary> categories, long total) {
+    private void setupPieChart(PieChart chart, List<RecordDao.CategorySummary> categories, long total, boolean isExpense) {
         List<PieEntry> entries = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
 
@@ -319,10 +333,10 @@ public class StatsFragment extends Fragment {
         chart.setDrawHoleEnabled(true);
         chart.setHoleRadius(45f);
         chart.setTransparentCircleRadius(50f);
-        chart.setHoleColor(Color.WHITE);
-        chart.setCenterText(statsMode == 0 ? getString(R.string.stats_expense_ratio) : getString(R.string.stats_expense_ratio));
+        chart.setHoleColor(requireContext().getColor(R.color.card_background));
+        chart.setCenterText(isExpense ? getString(R.string.stats_expense_ratio) : getString(R.string.stats_income_ratio));
         chart.setCenterTextSize(14f);
-        chart.setCenterTextColor(Color.parseColor("#666666"));
+        chart.setCenterTextColor(requireContext().getColor(R.color.chart_center_text));
         chart.getLegend().setEnabled(false);
         chart.setEntryLabelColor(Color.TRANSPARENT);
         chart.animateY(800);
@@ -369,14 +383,14 @@ public class StatsFragment extends Fragment {
             name.setLayoutParams(nameParams);
             name.setText(cs.categoryName != null ? cs.categoryName : "");
             name.setTextSize(14);
-            name.setTextColor(Color.parseColor("#333333"));
+            name.setTextColor(requireContext().getColor(R.color.chart_legend_text));
             row.addView(name);
 
             // 百分比
             TextView percentTv = new TextView(requireContext());
             percentTv.setText(String.format(Locale.CHINA, "%.1f%%", percent));
             percentTv.setTextSize(13);
-            percentTv.setTextColor(Color.parseColor("#999999"));
+            percentTv.setTextColor(requireContext().getColor(R.color.chart_legend_percent));
             percentTv.setPadding(0, 0, dp(8), 0);
             row.addView(percentTv);
 
@@ -384,7 +398,7 @@ public class StatsFragment extends Fragment {
             TextView amountTv = new TextView(requireContext());
             amountTv.setText(CurrencyFormatter.formatYuan(cs.total));
             amountTv.setTextSize(14);
-            amountTv.setTextColor(Color.parseColor("#333333"));
+            amountTv.setTextColor(requireContext().getColor(R.color.chart_legend_text));
             amountTv.setTypeface(null, Typeface.BOLD);
             row.addView(amountTv);
 
@@ -395,7 +409,7 @@ public class StatsFragment extends Fragment {
                 View divider = new View(requireContext());
                 divider.setLayoutParams(new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
-                divider.setBackgroundColor(Color.parseColor("#FFE5E7EB"));
+                divider.setBackgroundColor(requireContext().getColor(R.color.chart_legend_divider));
                 container.addView(divider);
             }
         }

@@ -82,6 +82,9 @@ public class AddRecordFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
+        if (executor != null && !executor.isShutdown()) {
+            executor.shutdownNow();
+        }
         executor = AppExecutors.newSingleThreadExecutor();
 
         editRecordId = getArguments() != null ? getArguments().getLong("recordId", -1) : -1;
@@ -99,6 +102,18 @@ public class AddRecordFragment extends Fragment {
             editRecordId = savedInstanceState.getLong("editRecordId", -1);
             isEditMode = savedInstanceState.getBoolean("isEditMode", false);
             restoredFromState = true;
+        }
+
+        // 恢复金额和备注
+        if (savedInstanceState != null) {
+            String savedAmount = savedInstanceState.getString("amountText", "");
+            String savedNote = savedInstanceState.getString("noteText", "");
+            if (!savedAmount.isEmpty()) {
+                binding.etAmount.setText(savedAmount);
+            }
+            if (!savedNote.isEmpty()) {
+                binding.etNote.setText(savedNote);
+            }
         }
 
         setupTypeToggle();
@@ -163,12 +178,16 @@ public class AddRecordFragment extends Fragment {
     }
 
     private void showDateTimePicker() {
-        new DatePickerDialog(requireContext(), (view, year, month, day) -> {
+        android.content.Context ctx = getContext();
+        if (ctx == null) return;
+        new DatePickerDialog(ctx, (view, year, month, day) -> {
             selectedTime.set(Calendar.YEAR, year);
             selectedTime.set(Calendar.MONTH, month);
             selectedTime.set(Calendar.DAY_OF_MONTH, day);
 
-            new TimePickerDialog(requireContext(), (view2, hour, minute) -> {
+            android.content.Context ctx2 = getContext();
+            if (ctx2 == null) return;
+            new TimePickerDialog(ctx2, (view2, hour, minute) -> {
                 selectedTime.set(Calendar.HOUR_OF_DAY, hour);
                 selectedTime.set(Calendar.MINUTE, minute);
                 updateTimeDisplay();
@@ -241,11 +260,18 @@ public class AddRecordFragment extends Fragment {
         try {
             double yuan = Double.parseDouble(amountStr);
             if (yuan <= 0) throw new NumberFormatException();
+            if (yuan > 99999999.99) {
+                Toast.makeText(requireContext(), R.string.amount_invalid, Toast.LENGTH_SHORT).show();
+                return;
+            }
             amountFen = Math.round(yuan * 100);
         } catch (NumberFormatException e) {
             Toast.makeText(requireContext(), R.string.amount_invalid, Toast.LENGTH_SHORT).show();
             return;
         }
+
+        // 防止重复点击
+        binding.btnSave.setEnabled(false);
 
         // 查找分类信息
         CategoryAdapter.Category[] categories = (currentType == 0) ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
@@ -265,20 +291,36 @@ public class AddRecordFragment extends Fragment {
         Record record = new Record(currentType, amountFen, selectedCategoryId, categoryName, categoryIcon, note, time);
 
         executor.execute(() -> {
-            RecordDao dao = db.recordDao();
-            if (isEditMode) {
-                record.setId(editRecordId);
-                dao.update(record);
-            } else {
-                dao.insert(record);
-            }
-            Activity activity = getActivity();
-            if (activity != null) {
-                activity.runOnUiThread(() -> {
-                    if (binding == null || !isAdded()) return;
-                    Toast.makeText(requireContext(), R.string.save_success, Toast.LENGTH_SHORT).show();
-                    Navigation.findNavController(requireView()).popBackStack();
-                });
+            try {
+                RecordDao dao = db.recordDao();
+                if (isEditMode) {
+                    record.setId(editRecordId);
+                    dao.update(record);
+                } else {
+                    dao.insert(record);
+                }
+                Activity activity = getActivity();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> {
+                        if (binding == null || !isAdded()) return;
+                        Toast.makeText(requireContext(), R.string.save_success, Toast.LENGTH_SHORT).show();
+                        View rootView = getView();
+                        if (rootView != null) {
+                            Navigation.findNavController(rootView).popBackStack();
+                        } else {
+                            binding.btnSave.setEnabled(true);
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                Activity activity = getActivity();
+                if (activity != null) {
+                    activity.runOnUiThread(() -> {
+                        if (binding == null || !isAdded()) return;
+                        binding.btnSave.setEnabled(true);
+                        Toast.makeText(requireContext(), R.string.save_failed, Toast.LENGTH_SHORT).show();
+                    });
+                }
             }
         });
     }
@@ -324,6 +366,10 @@ public class AddRecordFragment extends Fragment {
         outState.putLong("selectedTime", selectedTime.getTimeInMillis());
         outState.putLong("editRecordId", editRecordId);
         outState.putBoolean("isEditMode", isEditMode);
+        if (binding != null) {
+            outState.putString("amountText", binding.etAmount.getText().toString());
+            outState.putString("noteText", binding.etNote.getText().toString());
+        }
     }
 
     @Override

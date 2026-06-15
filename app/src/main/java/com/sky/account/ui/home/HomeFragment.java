@@ -41,6 +41,9 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
+        if (executor != null && !executor.isShutdown()) {
+            executor.shutdownNow();
+        }
         executor = AppExecutors.newSingleThreadExecutor();
 
         // 快捷分类点击 → 跳转新增记账

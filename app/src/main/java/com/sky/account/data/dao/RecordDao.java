@@ -31,8 +31,8 @@ public interface RecordDao {
     List<Record> getByTimeRange(long startTime, long endTime);
 
     @Nullable
-    @Query("SELECT SUM(CASE WHEN type = 0 THEN amount ELSE 0 END) AS expense, " +
-           "SUM(CASE WHEN type = 1 THEN amount ELSE 0 END) AS income, " +
+    @Query("SELECT COALESCE(SUM(CASE WHEN type = 0 THEN amount ELSE 0 END), 0) AS expense, " +
+           "COALESCE(SUM(CASE WHEN type = 1 THEN amount ELSE 0 END), 0) AS income, " +
            "COUNT(*) AS count " +
            "FROM records WHERE time >= :startTime AND time < :endTime")
     MonthlySummary getMonthlySummary(long startTime, long endTime);
@@ -45,16 +45,11 @@ public interface RecordDao {
 
     /** 年度汇总 */
     @Nullable
-    @Query("SELECT SUM(CASE WHEN type = 0 THEN amount ELSE 0 END) AS expense, " +
-           "SUM(CASE WHEN type = 1 THEN amount ELSE 0 END) AS income, " +
+    @Query("SELECT COALESCE(SUM(CASE WHEN type = 0 THEN amount ELSE 0 END), 0) AS expense, " +
+           "COALESCE(SUM(CASE WHEN type = 1 THEN amount ELSE 0 END), 0) AS income, " +
            "COUNT(*) AS count " +
            "FROM records WHERE time >= :startTime AND time < :endTime")
     MonthlySummary getYearlySummary(long startTime, long endTime);
-
-    /** 年度每天的平均支出天数（有记录的天数）— UTC 版，保留兼容 */
-    @Query("SELECT COUNT(DISTINCT CAST(time / 86400000 AS INTEGER)) " +
-           "FROM records WHERE type = 0 AND time >= :startTime AND time < :endTime")
-    int getExpenseDays(long startTime, long endTime);
 
     /** 获取指定时间范围内所有支出记录的时间戳（用于本地时区天数统计） */
     @Query("SELECT time FROM records WHERE type = 0 AND time >= :startTime AND time < :endTime")

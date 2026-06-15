@@ -74,7 +74,7 @@
                 app:backgroundTint="@color/selector_expense_bg"
                 app:strokeColor="@color/expense_red"
                 app:cornerRadius="24dp"
-                app:rippleColor="#33EF4444" />
+                app:rippleColor="@color/ripple_expense" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_income"
@@ -88,7 +88,7 @@
                 app:backgroundTint="@color/selector_income_bg"
                 app:strokeColor="@color/income_green"
                 app:cornerRadius="24dp"
-                app:rippleColor="#3310B981" />
+                app:rippleColor="@color/ripple_income" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <!-- 金额输入 -->
@@ -104,7 +104,7 @@
                 android:id="@+id/tv_currency"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="¥"
+                android:text="@string/currency_symbol"
                 android:textColor="@color/text_primary"
                 android:textSize="32sp"
                 android:textStyle="bold" />
@@ -116,7 +116,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:hint="0.00"
+                android:hint="@string/amount_hint"
                 android:inputType="numberDecimal"
                 android:maxLines="1"
                 android:textColor="@color/text_primary"

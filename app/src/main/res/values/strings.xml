@@ -63,4 +63,6 @@
     <string name="prev">上一个</string>
     <string name="next">下一个</string>
     <string name="back">返回</string>
+    <string name="currency_symbol">¥</string>
+    <string name="amount_hint">0.00</string>
 </resources>
