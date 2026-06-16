@@ -156,42 +156,51 @@ public class StatsFragment extends Fragment {
     }
 
     private long[] getTimeRange() {
-        Calendar start = (Calendar) currentPeriod.clone();
-        Calendar end = (Calendar) currentPeriod.clone();
+        return computeTimeRange(currentPeriod);
+    }
+
+    /** 获取上一期的时间范围（用于环比计算） */
+    private long[] getPreviousTimeRange() {
+        Calendar prev = (Calendar) currentPeriod.clone();
+        if (statsMode == 0) {
+            prev.add(Calendar.MONTH, -1);
+        } else {
+            prev.add(Calendar.YEAR, -1);
+        }
+        return computeTimeRange(prev);
+    }
+
+    /** 根据给定 Calendar 和当前 statsMode 计算起止时间戳 */
+    private long[] computeTimeRange(Calendar period) {
+        Calendar start = (Calendar) period.clone();
+        Calendar end = (Calendar) period.clone();
 
         if (statsMode == 0) {
-            // 月度
             start.set(Calendar.DAY_OF_MONTH, 1);
-            start.set(Calendar.HOUR_OF_DAY, 0);
-            start.set(Calendar.MINUTE, 0);
-            start.set(Calendar.SECOND, 0);
-            start.set(Calendar.MILLISECOND, 0);
+            clearTimeFields(start);
 
             end.set(Calendar.DAY_OF_MONTH, 1);
             end.add(Calendar.MONTH, 1);
-            end.set(Calendar.HOUR_OF_DAY, 0);
-            end.set(Calendar.MINUTE, 0);
-            end.set(Calendar.SECOND, 0);
-            end.set(Calendar.MILLISECOND, 0);
+            clearTimeFields(end);
         } else {
-            // 年度
             start.set(Calendar.MONTH, Calendar.JANUARY);
             start.set(Calendar.DAY_OF_MONTH, 1);
-            start.set(Calendar.HOUR_OF_DAY, 0);
-            start.set(Calendar.MINUTE, 0);
-            start.set(Calendar.SECOND, 0);
-            start.set(Calendar.MILLISECOND, 0);
+            clearTimeFields(start);
 
             end.set(Calendar.MONTH, Calendar.JANUARY);
             end.set(Calendar.DAY_OF_MONTH, 1);
             end.add(Calendar.YEAR, 1);
-            end.set(Calendar.HOUR_OF_DAY, 0);
-            end.set(Calendar.MINUTE, 0);
-            end.set(Calendar.SECOND, 0);
-            end.set(Calendar.MILLISECOND, 0);
+            clearTimeFields(end);
         }
 
         return new long[]{start.getTimeInMillis(), end.getTimeInMillis()};
+    }
+
+    private void clearTimeFields(Calendar cal) {
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
     }
 
     private void loadData() {
@@ -199,20 +208,24 @@ public class StatsFragment extends Fragment {
         long startTime = range[0];
         long endTime = range[1];
 
+        long[] prevRange = getPreviousTimeRange();
+
         executor.execute(() -> {
             RecordDao.MonthlySummary summary = recordDao.getMonthlySummary(startTime, endTime);
             List<RecordDao.CategorySummary> categorySummaries = recordDao.getCategorySummary(startTime, endTime);
+            RecordDao.MonthlySummary prevSummary = recordDao.getMonthlySummary(prevRange[0], prevRange[1]);
 
             Activity activity = getActivity();
             if (activity == null) return;
             activity.runOnUiThread(() -> {
                 if (binding == null || !isAdded()) return;
-                updateUI(summary, categorySummaries);
+                updateUI(summary, categorySummaries, prevSummary);
             });
         });
     }
 
-    private void updateUI(RecordDao.MonthlySummary summary, List<RecordDao.CategorySummary> categorySummaries) {
+    private void updateUI(RecordDao.MonthlySummary summary, List<RecordDao.CategorySummary> categorySummaries,
+                          RecordDao.MonthlySummary prevSummary) {
         boolean hasData = summary != null && summary.count > 0;
 
         binding.layoutEmpty.setVisibility(hasData ? View.GONE : View.VISIBLE);
@@ -223,6 +236,8 @@ public class StatsFragment extends Fragment {
             binding.pieChartIncome.clear();
             binding.layoutExpenseLegend.removeAllViews();
             binding.layoutIncomeLegend.removeAllViews();
+            binding.tvIncomeTrend.setVisibility(View.GONE);
+            binding.tvExpenseTrend.setVisibility(View.GONE);
             return;
         }
 
@@ -233,20 +248,23 @@ public class StatsFragment extends Fragment {
         binding.tvNetIncome.setText(CurrencyFormatter.formatYuan(net));
         binding.tvRecordCount.setText(getString(R.string.stats_record_count, summary.count));
 
-        // 日均支出（仅月度模式显示）
+        // 环比趋势
+        updateTrend(binding.tvExpenseTrend, summary.expense,
+                prevSummary != null ? prevSummary.expense : 0, true);
+        updateTrend(binding.tvIncomeTrend, summary.income,
+                prevSummary != null ? prevSummary.income : 0, false);
+
+        // 日均/月均支出
         if (statsMode == 0) {
-            // 计算已过去的天数：当月用今天的日子，过去月份用整月天数
+            // 月度模式：日均支出
             Calendar now = Calendar.getInstance();
             int elapsedDays;
             if (currentPeriod.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                     && currentPeriod.get(Calendar.MONTH) == now.get(Calendar.MONTH)) {
-                // 当前月：用今天的日期（如16号就除以16）
                 elapsedDays = now.get(Calendar.DAY_OF_MONTH);
             } else if (currentPeriod.after(now)) {
-                // 未来月：没有数据，不显示
                 elapsedDays = 0;
             } else {
-                // 过去的月份：用整月天数
                 elapsedDays = currentPeriod.getActualMaximum(Calendar.DAY_OF_MONTH);
             }
             double dailyAvgYuan = elapsedDays > 0 ? summary.expense / 100.0 / elapsedDays : 0;
@@ -254,8 +272,20 @@ public class StatsFragment extends Fragment {
                     " " + String.format(Locale.CHINA, "¥%.2f", dailyAvgYuan));
             binding.tvDailyAvg.setVisibility(elapsedDays > 0 ? View.VISIBLE : View.GONE);
         } else {
-            // 年度模式：不显示日均支出
-            binding.tvDailyAvg.setVisibility(View.GONE);
+            // 年度模式：月均支出
+            Calendar now = Calendar.getInstance();
+            int elapsedMonths;
+            if (currentPeriod.get(Calendar.YEAR) == now.get(Calendar.YEAR)) {
+                elapsedMonths = now.get(Calendar.MONTH) + 1; // 1月=1, 6月=6
+            } else if (currentPeriod.after(now)) {
+                elapsedMonths = 0;
+            } else {
+                elapsedMonths = 12;
+            }
+            double monthlyAvgYuan = elapsedMonths > 0 ? summary.expense / 100.0 / elapsedMonths : 0;
+            binding.tvDailyAvg.setText(getString(R.string.stats_monthly_avg_expense) +
+                    " " + String.format(Locale.CHINA, "¥%.2f", monthlyAvgYuan));
+            binding.tvDailyAvg.setVisibility(elapsedMonths > 0 ? View.VISIBLE : View.GONE);
         }
 
         // 分离支出和收入分类
@@ -301,6 +331,34 @@ public class StatsFragment extends Fragment {
             binding.cardIncomeChart.setVisibility(View.GONE);
             binding.tvIncomeChartTitle.setVisibility(View.GONE);
         }
+    }
+
+    /**
+     * 更新环比趋势标签
+     * @param isExpense true=支出（↑红↓绿），false=收入（↑绿↓红）
+     */
+    private void updateTrend(TextView trendView, long current, long previous, boolean isExpense) {
+        if (previous <= 0 || current <= 0) {
+            trendView.setVisibility(View.GONE);
+            return;
+        }
+        double changePercent = (double) (current - previous) / previous * 100;
+        if (Math.abs(changePercent) < 0.05) {
+            // 变化不足 0.05%，视为持平，不显示
+            trendView.setVisibility(View.GONE);
+            return;
+        }
+        boolean isUp = changePercent > 0;
+        String percentStr = String.format(Locale.CHINA, "%.1f%%", Math.abs(changePercent));
+        String arrow = isUp ? getString(R.string.stats_trend_up, percentStr)
+                : getString(R.string.stats_trend_down, percentStr);
+        trendView.setText(arrow);
+
+        // 支出↑红（花更多不好），支出↓绿（花更少好）
+        // 收入↑绿（赚更多好），收入↓红（赚更少不好）
+        boolean isBad = isExpense ? isUp : !isUp;
+        trendView.setTextColor(requireContext().getColor(isBad ? R.color.trend_up : R.color.trend_down));
+        trendView.setVisibility(View.VISIBLE);
     }
 
     private void setupPieChart(PieChart chart, List<RecordDao.CategorySummary> categories, long total, boolean isExpense) {

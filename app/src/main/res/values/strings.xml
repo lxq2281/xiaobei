@@ -60,6 +60,9 @@
     <string name="stats_percent_format">%.1f%%</string>
     <string name="stats_year_format">%d年</string>
     <string name="stats_month_format">%d年%d月</string>
+    <string name="stats_monthly_avg_expense">月均支出</string>
+    <string name="stats_trend_up">↑%s</string>
+    <string name="stats_trend_down">↓%s</string>
     <string name="prev">上一个</string>
     <string name="next">下一个</string>
     <string name="back">返回</string>

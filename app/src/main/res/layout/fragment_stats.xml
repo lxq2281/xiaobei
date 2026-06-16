@@ -204,6 +204,16 @@
                                     android:layout_marginTop="4dp"
                                     tools:text="¥10000.00" />
 
+                                <TextView
+                                    android:id="@+id/tvIncomeTrend"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="11sp"
+                                    android:layout_marginTop="2dp"
+                                    android:visibility="gone"
+                                    tools:text="↑12.5%"
+                                    tools:textColor="@color/trend_up" />
+
                             </LinearLayout>
 
                             <View
@@ -235,6 +245,16 @@
                                     android:textStyle="bold"
                                     android:layout_marginTop="4dp"
                                     tools:text="¥5000.00" />
+
+                                <TextView
+                                    android:id="@+id/tvExpenseTrend"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="11sp"
+                                    android:layout_marginTop="2dp"
+                                    android:visibility="gone"
+                                    tools:text="↓3.2%"
+                                    tools:textColor="@color/trend_down" />
 
                             </LinearLayout>
 
