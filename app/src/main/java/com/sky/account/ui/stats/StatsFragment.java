@@ -31,11 +31,8 @@ import com.sky.account.util.CurrencyFormatter;
 
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 
 public class StatsFragment extends Fragment {
@@ -206,26 +203,16 @@ public class StatsFragment extends Fragment {
             RecordDao.MonthlySummary summary = recordDao.getMonthlySummary(startTime, endTime);
             List<RecordDao.CategorySummary> categorySummaries = recordDao.getCategorySummary(startTime, endTime);
 
-            // 使用本地时区统计有支出的天数（修复 UTC 天数统计不准的问题）
-            List<Long> expenseTimestamps = recordDao.getExpenseTimestamps(startTime, endTime);
-            Set<Long> distinctDays = new HashSet<>();
-            TimeZone tz = TimeZone.getDefault();
-            for (Long ts : expenseTimestamps) {
-                distinctDays.add((ts + tz.getOffset(ts)) / 86400000L);
-            }
-            int expenseDays = distinctDays.size();
-
             Activity activity = getActivity();
             if (activity == null) return;
             activity.runOnUiThread(() -> {
                 if (binding == null || !isAdded()) return;
-                updateUI(summary, categorySummaries, expenseDays, startTime, endTime);
+                updateUI(summary, categorySummaries);
             });
         });
     }
 
-    private void updateUI(RecordDao.MonthlySummary summary, List<RecordDao.CategorySummary> categorySummaries,
-                          int expenseDays, long startTime, long endTime) {
+    private void updateUI(RecordDao.MonthlySummary summary, List<RecordDao.CategorySummary> categorySummaries) {
         boolean hasData = summary != null && summary.count > 0;
 
         binding.layoutEmpty.setVisibility(hasData ? View.GONE : View.VISIBLE);
@@ -248,17 +235,27 @@ public class StatsFragment extends Fragment {
 
         // 日均支出（仅月度模式显示）
         if (statsMode == 0) {
-            int daysInMonth = currentPeriod.getActualMaximum(Calendar.DAY_OF_MONTH);
-            double dailyAvgYuan = daysInMonth > 0 ? summary.expense / 100.0 / daysInMonth : 0;
+            // 计算已过去的天数：当月用今天的日子，过去月份用整月天数
+            Calendar now = Calendar.getInstance();
+            int elapsedDays;
+            if (currentPeriod.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+                    && currentPeriod.get(Calendar.MONTH) == now.get(Calendar.MONTH)) {
+                // 当前月：用今天的日期（如16号就除以16）
+                elapsedDays = now.get(Calendar.DAY_OF_MONTH);
+            } else if (currentPeriod.after(now)) {
+                // 未来月：没有数据，不显示
+                elapsedDays = 0;
+            } else {
+                // 过去的月份：用整月天数
+                elapsedDays = currentPeriod.getActualMaximum(Calendar.DAY_OF_MONTH);
+            }
+            double dailyAvgYuan = elapsedDays > 0 ? summary.expense / 100.0 / elapsedDays : 0;
             binding.tvDailyAvg.setText(getString(R.string.stats_daily_avg_expense) +
                     " " + String.format(Locale.CHINA, "¥%.2f", dailyAvgYuan));
-            binding.tvDailyAvg.setVisibility(View.VISIBLE);
+            binding.tvDailyAvg.setVisibility(elapsedDays > 0 ? View.VISIBLE : View.GONE);
         } else {
-            // 年度模式：显示有记录天数的日均
-            double dailyAvgYuan = expenseDays > 0 ? summary.expense / 100.0 / expenseDays : 0;
-            binding.tvDailyAvg.setText(getString(R.string.stats_daily_avg_expense) +
-                    " " + String.format(Locale.CHINA, "¥%.2f", dailyAvgYuan));
-            binding.tvDailyAvg.setVisibility(View.VISIBLE);
+            // 年度模式：不显示日均支出
+            binding.tvDailyAvg.setVisibility(View.GONE);
         }
 
         // 分离支出和收入分类
