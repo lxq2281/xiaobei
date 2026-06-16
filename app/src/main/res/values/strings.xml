@@ -63,6 +63,18 @@
     <string name="stats_monthly_avg_expense">月均支出</string>
     <string name="stats_trend_up">↑%s</string>
     <string name="stats_trend_down">↓%s</string>
+
+    <!-- 预算管理 -->
+    <string name="budget_label">月度预算</string>
+    <string name="budget_set">设置预算</string>
+    <string name="budget_spent_of">已花 %1$s / %2$s</string>
+    <string name="budget_remaining">剩余 %s</string>
+    <string name="budget_over">已超支 %s</string>
+    <string name="budget_warning">即将超支</string>
+    <string name="budget_dialog_title">设置月度预算</string>
+    <string name="budget_dialog_hint">请输入预算金额</string>
+    <string name="budget_saved">预算已保存</string>
+    <string name="budget_cleared">预算已清除</string>
     <string name="prev">上一个</string>
     <string name="next">下一个</string>
     <string name="back">返回</string>

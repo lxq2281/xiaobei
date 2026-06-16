@@ -292,6 +292,80 @@
 
                         </LinearLayout>
 
+                        <!-- 月度预算进度 -->
+                        <LinearLayout
+                            android:id="@+id/layoutBudget"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="18dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="12dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:visibility="gone"
+                            tools:visibility="visible">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="@string/budget_label"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary" />
+
+                                <TextView
+                                    android:id="@+id/tvBudgetInfo"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="13sp"
+                                    android:textColor="@color/text_secondary"
+                                    tools:text="已花 ¥2000 / ¥5000" />
+
+                            </LinearLayout>
+
+                            <ProgressBar
+                                android:id="@+id/progressBudget"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="match_parent"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="8dp"
+                                android:layout_marginBottom="6dp"
+                                android:max="100"
+                                android:progress="40"
+                                android:progressDrawable="@drawable/progress_budget"
+                                android:minHeight="8dp"
+                                android:maxHeight="8dp" />
+
+                            <TextView
+                                android:id="@+id/tvBudgetStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textSize="12sp"
+                                android:textColor="@color/trend_down"
+                                tools:text="剩余 ¥3000" />
+
+                        </LinearLayout>
+
+                        <!-- 未设置预算时的入口 -->
+                        <TextView
+                            android:id="@+id/tvBudgetSet"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:paddingVertical="10dp"
+                            android:text="@string/budget_set"
+                            android:textSize="13sp"
+                            android:textColor="@color/primary"
+                            android:background="?attr/selectableItemBackground"
+                            android:visibility="gone"
+                            tools:visibility="visible" />
+
                         <!-- 笔数和日均支出 -->
                         <LinearLayout
                             android:layout_width="match_parent"

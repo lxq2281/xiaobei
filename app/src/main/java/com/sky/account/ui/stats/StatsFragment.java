@@ -1,20 +1,28 @@
 package com.sky.account.ui.stats;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
@@ -89,6 +97,7 @@ public class StatsFragment extends Fragment {
 
         setupToggle();
         setupPeriodSelector();
+        setupBudgetClick();
         updatePeriodText();
         loadData();
     }
@@ -203,6 +212,149 @@ public class StatsFragment extends Fragment {
         cal.set(Calendar.MILLISECOND, 0);
     }
 
+    // ========== 预算管理 ==========
+
+    private String getBudgetKey() {
+        int year = currentPeriod.get(Calendar.YEAR);
+        int month = currentPeriod.get(Calendar.MONTH) + 1;
+        return String.format(Locale.US, "budget_%d_%02d", year, month);
+    }
+
+    /** 获取当前月份的预算（单位：分），未设置返回 -1 */
+    private long getBudget() {
+        SharedPreferences prefs = requireContext().getSharedPreferences("budgets", 0);
+        return prefs.getLong(getBudgetKey(), -1);
+    }
+
+    private void saveBudget(long amountFen) {
+        requireContext().getSharedPreferences("budgets", 0)
+                .edit().putLong(getBudgetKey(), amountFen).apply();
+    }
+
+    private void clearBudget() {
+        requireContext().getSharedPreferences("budgets", 0)
+                .edit().remove(getBudgetKey()).apply();
+    }
+
+    private void setupBudgetClick() {
+        View.OnClickListener listener = v -> showBudgetDialog();
+        binding.layoutBudget.setOnClickListener(listener);
+        binding.tvBudgetSet.setOnClickListener(listener);
+    }
+
+    private void showBudgetDialog() {
+        EditText input = new EditText(requireContext());
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setHint(R.string.budget_dialog_hint);
+
+        // 设置内边距
+        int hPad = dp(20);
+        int vPad = dp(8);
+        input.setPadding(hPad, vPad, hPad, vPad);
+
+        // 如果已有预算，预填当前值
+        long currentBudget = getBudget();
+        if (currentBudget > 0) {
+            input.setText(String.format(Locale.CHINA, "%.2f", currentBudget / 100.0));
+            input.selectAll();
+        }
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.budget_dialog_title)
+                .setView(input)
+                .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    if (text.isEmpty()) {
+                        clearBudget();
+                        Toast.makeText(requireContext(), R.string.budget_cleared, Toast.LENGTH_SHORT).show();
+                    } else {
+                        try {
+                            double yuan = Double.parseDouble(text);
+                            if (yuan <= 0) {
+                                clearBudget();
+                                Toast.makeText(requireContext(), R.string.budget_cleared, Toast.LENGTH_SHORT).show();
+                            } else {
+                                long fen = Math.round(yuan * 100);
+                                saveBudget(fen);
+                                Toast.makeText(requireContext(), R.string.budget_saved, Toast.LENGTH_SHORT).show();
+                            }
+                        } catch (NumberFormatException e) {
+                            Toast.makeText(requireContext(), R.string.amount_invalid, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                    // 刷新预算 UI（不需要重新查询数据库）
+                    loadData();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** 更新预算进度 UI，仅月度模式有效 */
+    private void updateBudgetUI(long expenseFen) {
+        if (statsMode == 1) {
+            // 年度模式：隐藏预算
+            binding.layoutBudget.setVisibility(View.GONE);
+            binding.tvBudgetSet.setVisibility(View.GONE);
+            return;
+        }
+
+        long budgetFen = getBudget();
+        if (budgetFen <= 0) {
+            // 未设置预算
+            binding.layoutBudget.setVisibility(View.GONE);
+            binding.tvBudgetSet.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        binding.layoutBudget.setVisibility(View.VISIBLE);
+        binding.tvBudgetSet.setVisibility(View.GONE);
+
+        // 进度百分比
+        int progress = (int) Math.min(100, Math.round((double) expenseFen / budgetFen * 100));
+        binding.progressBudget.setProgress(progress);
+
+        // 进度条颜色（只给进度层着色，背景保持灰色）
+        int colorRes;
+        if (progress >= 100) {
+            colorRes = R.color.budget_over;
+        } else if (progress >= 80) {
+            colorRes = R.color.budget_warning;
+        } else {
+            colorRes = R.color.budget_progress;
+        }
+        android.graphics.drawable.Drawable progressDrawable = binding.progressBudget.getProgressDrawable();
+        if (progressDrawable instanceof android.graphics.drawable.LayerDrawable) {
+            android.graphics.drawable.Drawable progressLayer =
+                    ((android.graphics.drawable.LayerDrawable) progressDrawable)
+                            .findDrawableByLayerId(android.R.id.progress);
+            if (progressLayer != null) {
+                progressLayer.setTint(requireContext().getColor(colorRes));
+            }
+        }
+
+        // 金额信息：已花 xxx / xxx
+        binding.tvBudgetInfo.setText(getString(R.string.budget_spent_of,
+                CurrencyFormatter.formatYuan(expenseFen),
+                CurrencyFormatter.formatYuan(budgetFen)));
+
+        // 状态文字
+        if (expenseFen >= budgetFen) {
+            long overFen = expenseFen - budgetFen;
+            binding.tvBudgetStatus.setText(getString(R.string.budget_over,
+                    CurrencyFormatter.formatYuan(overFen)));
+            binding.tvBudgetStatus.setTextColor(requireContext().getColor(R.color.budget_over));
+        } else if (progress >= 80) {
+            binding.tvBudgetStatus.setText(getString(R.string.budget_warning));
+            binding.tvBudgetStatus.setTextColor(requireContext().getColor(R.color.budget_warning));
+        } else {
+            long remainFen = budgetFen - expenseFen;
+            binding.tvBudgetStatus.setText(getString(R.string.budget_remaining,
+                    CurrencyFormatter.formatYuan(remainFen)));
+            binding.tvBudgetStatus.setTextColor(requireContext().getColor(R.color.trend_down));
+        }
+    }
+
     private void loadData() {
         long[] range = getTimeRange();
         long startTime = range[0];
@@ -238,6 +390,8 @@ public class StatsFragment extends Fragment {
             binding.layoutIncomeLegend.removeAllViews();
             binding.tvIncomeTrend.setVisibility(View.GONE);
             binding.tvExpenseTrend.setVisibility(View.GONE);
+            binding.layoutBudget.setVisibility(View.GONE);
+            binding.tvBudgetSet.setVisibility(View.GONE);
             return;
         }
 
@@ -287,6 +441,9 @@ public class StatsFragment extends Fragment {
                     " " + String.format(Locale.CHINA, "¥%.2f", monthlyAvgYuan));
             binding.tvDailyAvg.setVisibility(elapsedMonths > 0 ? View.VISIBLE : View.GONE);
         }
+
+        // 月度预算
+        updateBudgetUI(summary.expense);
 
         // 分离支出和收入分类
         List<RecordDao.CategorySummary> expenseCategories = new ArrayList<>();

@@ -29,4 +29,8 @@
     <color name="chart_legend_percent">#FF999999</color>
     <color name="trend_up">#FFDC2626</color>
     <color name="trend_down">#FF059669</color>
+    <color name="budget_progress">#FF3B82F6</color>
+    <color name="budget_warning">#FFF59E0B</color>
+    <color name="budget_over">#FFDC2626</color>
+    <color name="budget_progress_bg">#FFE5E7EB</color>
 </resources>
