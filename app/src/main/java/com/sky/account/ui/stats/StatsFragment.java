@@ -1,7 +1,6 @@
 package com.sky.account.ui.stats;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -31,7 +30,9 @@ import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.PercentFormatter;
 import com.sky.account.AppApplication;
 import com.sky.account.R;
+import com.sky.account.data.BudgetManager;
 import com.sky.account.data.CategoryIconResolver;
+import com.sky.account.data.CategorySummaryNormalizer;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentStatsBinding;
 import com.sky.account.util.AppExecutors;
@@ -214,26 +215,17 @@ public class StatsFragment extends Fragment {
 
     // ========== 预算管理 ==========
 
-    private String getBudgetKey() {
-        int year = currentPeriod.get(Calendar.YEAR);
-        int month = currentPeriod.get(Calendar.MONTH) + 1;
-        return String.format(Locale.US, "budget_%d_%02d", year, month);
-    }
-
     /** 获取当前月份的预算（单位：分），未设置返回 -1 */
     private long getBudget() {
-        SharedPreferences prefs = requireContext().getSharedPreferences("budgets", 0);
-        return prefs.getLong(getBudgetKey(), -1);
+        return BudgetManager.getBudget(requireContext(), currentPeriod);
     }
 
     private void saveBudget(long amountFen) {
-        requireContext().getSharedPreferences("budgets", 0)
-                .edit().putLong(getBudgetKey(), amountFen).apply();
+        BudgetManager.saveBudget(requireContext(), currentPeriod, amountFen);
     }
 
     private void clearBudget() {
-        requireContext().getSharedPreferences("budgets", 0)
-                .edit().remove(getBudgetKey()).apply();
+        BudgetManager.clearBudget(requireContext(), currentPeriod);
     }
 
     private void setupBudgetClick() {
@@ -364,7 +356,8 @@ public class StatsFragment extends Fragment {
 
         executor.execute(() -> {
             RecordDao.MonthlySummary summary = recordDao.getMonthlySummary(startTime, endTime);
-            List<RecordDao.CategorySummary> categorySummaries = recordDao.getCategorySummary(startTime, endTime);
+            List<RecordDao.CategorySummary> categorySummaries = CategorySummaryNormalizer.merge(
+                    recordDao.getCategorySummary(startTime, endTime));
             RecordDao.MonthlySummary prevSummary = recordDao.getMonthlySummary(prevRange[0], prevRange[1]);
 
             Activity activity = getActivity();

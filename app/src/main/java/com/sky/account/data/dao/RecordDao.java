@@ -38,9 +38,9 @@ public interface RecordDao {
     MonthlySummary getMonthlySummary(long startTime, long endTime);
 
     /** 月度分类汇总（用于饼图） */
-    @Query("SELECT categoryId, categoryName, categoryIcon, type, SUM(amount) AS total " +
+    @Query("SELECT categoryId, MIN(categoryName) AS categoryName, MIN(categoryIcon) AS categoryIcon, type, SUM(amount) AS total " +
            "FROM records WHERE time >= :startTime AND time < :endTime " +
-           "GROUP BY categoryId, categoryName, categoryIcon, type ORDER BY total DESC")
+           "GROUP BY categoryId, type ORDER BY total DESC")
     List<CategorySummary> getCategorySummary(long startTime, long endTime);
 
     /** 年度汇总 */

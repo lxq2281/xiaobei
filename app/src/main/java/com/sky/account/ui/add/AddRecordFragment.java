@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.sky.account.AppApplication;
 import com.sky.account.R;
+import com.sky.account.data.CategoryCatalog;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.model.Record;
@@ -26,7 +27,6 @@ import com.sky.account.databinding.FragmentAddRecordBinding;
 import com.sky.account.util.AppExecutors;
 
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -46,29 +46,6 @@ public class AddRecordFragment extends Fragment {
     private long editRecordId = -1;
     private boolean isEditMode = false;
     private boolean loadingRecord = false;
-
-    // 支出分类
-    private static final CategoryAdapter.Category[] EXPENSE_CATEGORIES = {
-            new CategoryAdapter.Category(0, "餐饮", R.drawable.food, 0),
-            new CategoryAdapter.Category(1, "交通", R.drawable.traffic, 0),
-            new CategoryAdapter.Category(2, "购物", R.drawable.shopping, 0),
-            new CategoryAdapter.Category(4, "日用品", R.drawable.daily_necessities, 0),
-            new CategoryAdapter.Category(5, "娱乐", R.drawable.joy, 0),
-            new CategoryAdapter.Category(6, "居住", R.drawable.rent, 0),
-            new CategoryAdapter.Category(7, "通讯", R.drawable.phone_bill, 0),
-            new CategoryAdapter.Category(8, "医疗", R.drawable.medical_fee, 0),
-            new CategoryAdapter.Category(9, "教育", R.drawable.education, 0),
-            new CategoryAdapter.Category(10, "礼金", R.drawable.social_obligations, 0),
-    };
-
-    // 收入分类
-    private static final CategoryAdapter.Category[] INCOME_CATEGORIES = {
-            new CategoryAdapter.Category(0, "工资", R.drawable.ic_account_balance_wallet, 1),
-            new CategoryAdapter.Category(1, "奖金", R.drawable.ic_card_giftcard, 1),
-            new CategoryAdapter.Category(2, "兼职", R.drawable.ic_work, 1),
-            new CategoryAdapter.Category(3, "理财", R.drawable.ic_trending_up, 1),
-            new CategoryAdapter.Category(4, "其他收入", R.drawable.ic_more_horiz, 1),
-    };
 
     @Nullable
     @Override
@@ -201,17 +178,14 @@ public class AddRecordFragment extends Fragment {
     }
 
     private void setupCategoryGrid() {
-        CategoryAdapter.Category[] categories = (currentType == 0) ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
-        List<CategoryAdapter.Category> list = new ArrayList<>();
-        for (CategoryAdapter.Category c : categories) list.add(c);
-
+        List<CategoryCatalog.Category> list = CategoryCatalog.getCategories(currentType);
         CategoryAdapter adapter = new CategoryAdapter(list);
         adapter.setOnCategoryClickListener(category -> {
             formState.selectCategory(category.id);
             syncFieldsFromState();
         });
 
-        binding.rvCategories.setLayoutManager(new GridLayoutManager(requireContext(), 5));
+        binding.rvCategories.setLayoutManager(new GridLayoutManager(requireContext(), 4));
         binding.rvCategories.setAdapter(adapter);
 
         if (selectedCategoryId >= 0) {
@@ -273,22 +247,25 @@ public class AddRecordFragment extends Fragment {
         // 防止重复点击
         binding.btnSave.setEnabled(false);
 
-        // 查找分类信息
-        CategoryAdapter.Category[] categories = (currentType == 0) ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
-        String categoryName = "";
-        int categoryIcon = 0;
-        for (CategoryAdapter.Category c : categories) {
-            if (c.id == selectedCategoryId) {
-                categoryName = c.name;
-                categoryIcon = c.iconRes;
-                break;
-            }
+        CategoryCatalog.Category category = CategoryCatalog.findById(currentType, selectedCategoryId);
+        if (category == null) {
+            binding.btnSave.setEnabled(true);
+            Toast.makeText(requireContext(), R.string.select_category, Toast.LENGTH_SHORT).show();
+            return;
         }
 
         String note = binding.etNote.getText().toString().trim();
         long time = selectedTime.getTimeInMillis();
 
-        Record record = new Record(currentType, amountFen, selectedCategoryId, categoryName, categoryIcon, note, time);
+        Record record = new Record(
+                currentType,
+                amountFen,
+                selectedCategoryId,
+                category.name,
+                category.iconRes,
+                note,
+                time
+        );
 
         executor.execute(() -> {
             try {

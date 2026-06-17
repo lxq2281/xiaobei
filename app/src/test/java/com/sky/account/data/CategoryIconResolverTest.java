@@ -10,19 +10,19 @@ public class CategoryIconResolverTest {
 
     @Test
     public void expenseDiningIgnoresStaleStoredIcon() {
-        assertEquals(R.drawable.food,
-                CategoryIconResolver.resolve(0, 0, "餐饮", R.drawable.phone_bill));
+        assertEquals(R.drawable.ic_dining,
+                CategoryIconResolver.resolve(0, 0, "餐饮", R.drawable.ic_phone));
     }
 
     @Test
     public void expenseDiningIgnoresMissingStoredIcon() {
-        assertEquals(R.drawable.food,
+        assertEquals(R.drawable.ic_dining,
                 CategoryIconResolver.resolve(0, 0, "餐饮", 0));
     }
 
     @Test
     public void expenseTransportById() {
-        assertEquals(R.drawable.traffic,
+        assertEquals(R.drawable.ic_directions_car,
                 CategoryIconResolver.resolve(0, 1, "交通", 0));
     }
 
@@ -40,14 +40,14 @@ public class CategoryIconResolverTest {
 
     @Test
     public void unknownCategoryIdFallsBackByName() {
-        assertEquals(R.drawable.food,
+        assertEquals(R.drawable.ic_dining,
                 CategoryIconResolver.resolve(0, 999, "餐饮", 0));
     }
 
     @Test
     public void unknownCategoryNameUsesStoredIcon() {
-        assertEquals(R.drawable.phone_bill,
-                CategoryIconResolver.resolve(0, 999, "未知分类", R.drawable.phone_bill));
+        assertEquals(R.drawable.ic_phone,
+                CategoryIconResolver.resolve(0, 999, "未知分类", R.drawable.ic_phone));
     }
 
     @Test

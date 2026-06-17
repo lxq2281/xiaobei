@@ -4,37 +4,36 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/background">
+    android:background="@color/background"
+    android:orientation="vertical">
 
-    <!-- 顶部标题栏 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:orientation="horizontal"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:background="@color/background">
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/page_horizontal_padding"
+        android:paddingTop="@dimen/page_top_padding"
+        android:paddingBottom="12dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/tab_stats"
-            android:textSize="20sp"
             android:textColor="@color/text_primary"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
-        <!-- 月度/年度切换 -->
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/toggleStatsType"
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_height="@dimen/control_height"
             android:background="@drawable/bg_surface_chip"
-            android:padding="0dp"
-            app:singleSelection="true"
+            android:padding="2dp"
+            app:checkedButton="@id/btnMonthly"
             app:selectionRequired="true"
-            app:checkedButton="@id/btnMonthly">
+            app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMonthly"
@@ -47,7 +46,7 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/selector_stats_toggle_bg"
-                app:cornerRadius="16dp"
+                app:cornerRadius="14dp"
                 app:rippleColor="@color/ripple_primary"
                 app:strokeColor="@android:color/transparent"
                 app:strokeWidth="0dp" />
@@ -63,11 +62,10 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/selector_stats_toggle_bg"
-                app:cornerRadius="16dp"
+                app:cornerRadius="14dp"
                 app:rippleColor="@color/ripple_primary"
                 app:strokeColor="@android:color/transparent"
                 app:strokeWidth="0dp" />
-
         </com.google.android.material.button.MaterialButtonToggleGroup>
     </LinearLayout>
 
@@ -80,27 +78,26 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="18dp"
-            android:paddingBottom="24dp">
+            android:paddingHorizontal="@dimen/page_horizontal_padding"
+            android:paddingBottom="@dimen/page_bottom_padding">
 
-            <!-- 月份/年份选择器 -->
             <LinearLayout
                 android:id="@+id/layoutPeriodSelector"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="14dp"
                 android:gravity="center_vertical"
-                android:layout_marginBottom="18dp">
+                android:orientation="horizontal">
 
                 <ImageView
                     android:id="@+id/btnPrev"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:src="@drawable/ic_chevron_left"
-                    android:padding="8dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/prev" />
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_icon_button"
+                    android:contentDescription="@string/prev"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_chevron_left" />
 
                 <TextView
                     android:id="@+id/tvPeriod"
@@ -108,48 +105,48 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:textSize="18sp"
                     android:textColor="@color/text_primary"
+                    android:textSize="20sp"
                     android:textStyle="bold"
                     tools:text="2026年6月" />
 
                 <ImageView
                     android:id="@+id/btnNext"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:src="@drawable/ic_chevron_right"
-                    android:padding="8dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/next" />
-
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_icon_button"
+                    android:contentDescription="@string/next"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_chevron_right" />
             </LinearLayout>
 
-            <!-- 空状态（无数据时显示） -->
             <LinearLayout
                 android:id="@+id/layoutEmpty"
                 android:layout_width="match_parent"
-                android:layout_height="400dp"
-                android:orientation="vertical"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_empty_state"
                 android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="44dp"
                 android:visibility="visible">
 
                 <ImageView
                     android:layout_width="64dp"
                     android:layout_height="64dp"
-                    android:src="@drawable/orders"
-                    android:contentDescription="@string/stats_no_data" />
+                    android:contentDescription="@string/stats_no_data"
+                    android:src="@drawable/ic_receipt"
+                    android:tint="@color/text_hint" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
                     android:text="@string/stats_no_data"
-                    android:textSize="16sp"
                     android:textColor="@color/text_secondary"
-                    android:layout_marginTop="12dp" />
-
+                    android:textSize="15sp" />
             </LinearLayout>
 
-            <!-- 有数据时的内容 -->
             <LinearLayout
                 android:id="@+id/layoutContent"
                 android:layout_width="match_parent"
@@ -157,16 +154,12 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- 汇总卡片 -->
                 <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Account.SurfaceCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/card_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -179,41 +172,39 @@
                             android:orientation="horizontal"
                             android:padding="18dp">
 
-                            <!-- 收入 -->
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:orientation="vertical"
-                                android:gravity="center">
+                                android:gravity="center"
+                                android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/income"
-                                    android:textSize="12sp"
-                                    android:textColor="@color/text_secondary" />
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/tvIncome"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textSize="16sp"
+                                    android:layout_marginTop="5dp"
                                     android:textColor="@color/income_green"
+                                    android:textSize="18sp"
                                     android:textStyle="bold"
-                                    android:layout_marginTop="4dp"
                                     tools:text="¥10000.00" />
 
                                 <TextView
                                     android:id="@+id/tvIncomeTrend"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textSize="11sp"
                                     android:layout_marginTop="2dp"
+                                    android:textSize="11sp"
                                     android:visibility="gone"
                                     tools:text="↑12.5%"
                                     tools:textColor="@color/trend_up" />
-
                             </LinearLayout>
 
                             <View
@@ -221,41 +212,39 @@
                                 android:layout_height="match_parent"
                                 android:background="@color/divider" />
 
-                            <!-- 支出 -->
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:orientation="vertical"
-                                android:gravity="center">
+                                android:gravity="center"
+                                android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/expense"
-                                    android:textSize="12sp"
-                                    android:textColor="@color/text_secondary" />
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/tvExpense"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textSize="16sp"
+                                    android:layout_marginTop="5dp"
                                     android:textColor="@color/expense_red"
+                                    android:textSize="18sp"
                                     android:textStyle="bold"
-                                    android:layout_marginTop="4dp"
                                     tools:text="¥5000.00" />
 
                                 <TextView
                                     android:id="@+id/tvExpenseTrend"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textSize="11sp"
                                     android:layout_marginTop="2dp"
+                                    android:textSize="11sp"
                                     android:visibility="gone"
                                     tools:text="↓3.2%"
                                     tools:textColor="@color/trend_down" />
-
                             </LinearLayout>
 
                             <View
@@ -263,70 +252,65 @@
                                 android:layout_height="match_parent"
                                 android:background="@color/divider" />
 
-                            <!-- 净收入 -->
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:orientation="vertical"
-                                android:gravity="center">
+                                android:gravity="center"
+                                android:orientation="vertical">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/net_income"
-                                    android:textSize="12sp"
-                                    android:textColor="@color/text_secondary" />
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/tvNetIncome"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textSize="16sp"
+                                    android:layout_marginTop="5dp"
                                     android:textColor="@color/text_primary"
+                                    android:textSize="18sp"
                                     android:textStyle="bold"
-                                    android:layout_marginTop="4dp"
                                     tools:text="¥5000.00" />
-
                             </LinearLayout>
-
                         </LinearLayout>
 
-                        <!-- 月度预算进度 -->
                         <LinearLayout
                             android:id="@+id/layoutBudget"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
                             android:orientation="vertical"
                             android:paddingHorizontal="18dp"
                             android:paddingTop="4dp"
                             android:paddingBottom="12dp"
-                            android:background="?attr/selectableItemBackground"
                             android:visibility="gone"
                             tools:visibility="visible">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:gravity="center_vertical">
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
                                 <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:text="@string/budget_label"
-                                    android:textSize="13sp"
-                                    android:textColor="@color/text_secondary" />
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="13sp" />
 
                                 <TextView
                                     android:id="@+id/tvBudgetInfo"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textSize="13sp"
                                     android:textColor="@color/text_secondary"
+                                    android:textSize="13sp"
                                     tools:text="已花 ¥2000 / ¥5000" />
-
                             </LinearLayout>
 
                             <ProgressBar
@@ -337,51 +321,48 @@
                                 android:layout_marginTop="8dp"
                                 android:layout_marginBottom="6dp"
                                 android:max="100"
-                                android:progress="40"
-                                android:progressDrawable="@drawable/progress_budget"
+                                android:maxHeight="8dp"
                                 android:minHeight="8dp"
-                                android:maxHeight="8dp" />
+                                android:progress="40"
+                                android:progressDrawable="@drawable/progress_budget" />
 
                             <TextView
                                 android:id="@+id/tvBudgetStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textSize="12sp"
                                 android:textColor="@color/trend_down"
+                                android:textSize="12sp"
                                 tools:text="剩余 ¥3000" />
-
                         </LinearLayout>
 
-                        <!-- 未设置预算时的入口 -->
                         <TextView
                             android:id="@+id/tvBudgetSet"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
                             android:gravity="center"
                             android:paddingVertical="10dp"
                             android:text="@string/budget_set"
-                            android:textSize="13sp"
                             android:textColor="@color/primary"
-                            android:background="?attr/selectableItemBackground"
+                            android:textSize="13sp"
                             android:visibility="gone"
                             tools:visibility="visible" />
 
-                        <!-- 笔数和日均支出 -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center"
                             android:orientation="horizontal"
                             android:paddingHorizontal="16dp"
-                            android:paddingBottom="12dp"
-                            android:gravity="center">
+                            android:paddingBottom="12dp">
 
                             <TextView
                                 android:id="@+id/tvRecordCount"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:textSize="12sp"
                                 android:textColor="@color/text_secondary"
+                                android:textSize="12sp"
                                 tools:text="共 15 笔" />
 
                             <TextView
@@ -390,37 +371,29 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:gravity="end"
-                                android:textSize="12sp"
                                 android:textColor="@color/text_secondary"
+                                android:textSize="12sp"
                                 tools:text="日均支出 ¥166.67" />
-
                         </LinearLayout>
-
                     </LinearLayout>
-
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 支出占比饼图 -->
                 <TextView
                     android:id="@+id/tvExpenseChartTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
                     android:text="@string/stats_expense_ratio"
-                    android:textSize="16sp"
                     android:textColor="@color/text_primary"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="8dp" />
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExpenseChart"
+                    style="@style/Widget.Account.SurfaceCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/card_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    android:layout_marginBottom="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -433,39 +406,31 @@
                             android:layout_width="match_parent"
                             android:layout_height="220dp" />
 
-                        <!-- 图例列表 -->
                         <LinearLayout
                             android:id="@+id/layoutExpenseLegend"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginTop="8dp" />
-
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical" />
                     </LinearLayout>
-
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 收入占比饼图 -->
                 <TextView
                     android:id="@+id/tvIncomeChartTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
                     android:text="@string/stats_income_ratio"
-                    android:textSize="16sp"
                     android:textColor="@color/text_primary"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="8dp" />
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardIncomeChart"
+                    style="@style/Widget.Account.SurfaceCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/card_background"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    android:layout_marginBottom="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -478,22 +443,15 @@
                             android:layout_width="match_parent"
                             android:layout_height="220dp" />
 
-                        <!-- 图例列表 -->
                         <LinearLayout
                             android:id="@+id/layoutIncomeLegend"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginTop="8dp" />
-
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical" />
                     </LinearLayout>
-
                 </com.google.android.material.card.MaterialCardView>
-
             </LinearLayout>
-
         </LinearLayout>
-
     </ScrollView>
-
 </LinearLayout>

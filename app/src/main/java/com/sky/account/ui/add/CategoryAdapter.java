@@ -1,5 +1,6 @@
 package com.sky.account.ui.add;
 
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,34 +11,21 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.sky.account.R;
+import com.sky.account.data.CategoryCatalog;
 
 import java.util.List;
 
 public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHolder> {
 
-    public static class Category {
-        public final int id;
-        public final String name;
-        public final int iconRes;
-        public final int type; // 0=expense, 1=income
-
-        public Category(int id, String name, int iconRes, int type) {
-            this.id = id;
-            this.name = name;
-            this.iconRes = iconRes;
-            this.type = type;
-        }
-    }
-
     public interface OnCategoryClickListener {
-        void onCategoryClick(Category category);
+        void onCategoryClick(CategoryCatalog.Category category);
     }
 
-    private final List<Category> categories;
+    private final List<CategoryCatalog.Category> categories;
     private int selectedId = -1;
     private OnCategoryClickListener listener;
 
-    public CategoryAdapter(List<Category> categories) {
+    public CategoryAdapter(List<CategoryCatalog.Category> categories) {
         this.categories = categories;
     }
 
@@ -74,15 +62,18 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Category category = categories.get(position);
+        CategoryCatalog.Category category = categories.get(position);
         holder.icon.setImageResource(category.iconRes);
         holder.name.setText(category.name);
+        holder.icon.setContentDescription(category.name);
 
         boolean selected = category.id == selectedId;
         holder.itemView.setBackgroundResource(
                 selected ? R.drawable.bg_category_selected : R.drawable.bg_category_item);
-        holder.name.setTextColor(holder.itemView.getContext().getColor(
-                selected ? R.color.primary : R.color.text_secondary));
+        int contentColor = holder.itemView.getContext().getColor(
+                selected ? R.color.primary : R.color.text_secondary);
+        holder.name.setTextColor(contentColor);
+        holder.icon.setImageTintList(ColorStateList.valueOf(contentColor));
 
         holder.itemView.setOnClickListener(v -> {
             setSelectedId(category.id);

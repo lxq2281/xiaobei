@@ -1,10 +1,15 @@
 package com.sky.account.ui.home;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,6 +18,8 @@ import androidx.navigation.Navigation;
 
 import com.sky.account.AppApplication;
 import com.sky.account.R;
+import com.sky.account.data.BudgetManager;
+import com.sky.account.data.BudgetProgressState;
 import com.sky.account.data.db.AppDatabase;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentHomeBinding;
@@ -46,18 +53,22 @@ public class HomeFragment extends Fragment {
         }
         executor = AppExecutors.newSingleThreadExecutor();
 
-        // 快捷分类点击 → 跳转新增记账
+        setupQuickCategories();
+    }
+
+    private void setupQuickCategories() {
+        bindQuickCategory(binding.cardDining, binding.ivQuickDining, binding.tvQuickDining);
+        bindQuickCategory(binding.cardTransport, binding.ivQuickTransport, binding.tvQuickTransport);
+        bindQuickCategory(binding.cardShopping, binding.ivQuickShopping, binding.tvQuickShopping);
+        bindQuickCategory(binding.cardDaily, binding.ivQuickDaily, binding.tvQuickDaily);
+
         View.OnClickListener quickAddListener = v -> {
-            int categoryId = -1;
-            int id = v.getId();
-            if (id == R.id.card_dining) categoryId = 0;
-            else if (id == R.id.card_transport) categoryId = 1;
-            else if (id == R.id.card_shopping) categoryId = 2;
-            else if (id == R.id.card_daily) categoryId = 4;
+            HomeQuickCategory quickCategory = HomeQuickCategory.findByCardId(v.getId());
+            if (quickCategory == null) return;
 
             Bundle args = new Bundle();
             args.putLong("recordId", -1);
-            args.putLong("categoryId", categoryId);
+            args.putLong("categoryId", quickCategory.category.id);
             Navigation.findNavController(v).navigate(R.id.action_home_to_add, args);
         };
 
@@ -67,6 +78,17 @@ public class HomeFragment extends Fragment {
         binding.cardDaily.setOnClickListener(quickAddListener);
     }
 
+    private void bindQuickCategory(View card, ImageView icon, TextView label) {
+        HomeQuickCategory quickCategory = HomeQuickCategory.findByCardId(card.getId());
+        if (quickCategory == null) return;
+
+        int primary = requireContext().getColor(R.color.primary);
+        icon.setImageResource(quickCategory.category.iconRes);
+        icon.setImageTintList(ColorStateList.valueOf(primary));
+        icon.setContentDescription(quickCategory.category.name);
+        label.setText(quickCategory.category.name);
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -74,6 +96,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void loadSummary() {
+        android.content.Context appContext = requireContext().getApplicationContext();
         executor.execute(() -> {
             // 今日时间范围
             Calendar today = Calendar.getInstance();
@@ -92,6 +115,7 @@ public class HomeFragment extends Fragment {
             monthStart.set(Calendar.MINUTE, 0);
             monthStart.set(Calendar.SECOND, 0);
             monthStart.set(Calendar.MILLISECOND, 0);
+            Calendar budgetMonth = (Calendar) monthStart.clone();
             long monthStartTime = monthStart.getTimeInMillis();
             monthStart.add(Calendar.MONTH, 1);
             long monthEndTime = monthStart.getTimeInMillis();
@@ -99,6 +123,7 @@ public class HomeFragment extends Fragment {
             RecordDao dao = db.recordDao();
             RecordDao.MonthlySummary todaySummary = dao.getMonthlySummary(todayStart, todayEnd);
             RecordDao.MonthlySummary monthSummary = dao.getMonthlySummary(monthStartTime, monthEndTime);
+            long budgetFen = BudgetManager.getBudget(appContext, budgetMonth);
 
             Activity activity = getActivity();
             if (activity != null) {
@@ -116,9 +141,55 @@ public class HomeFragment extends Fragment {
                     binding.tvMonthExpense.setText(CurrencyFormatter.formatYuan(monthExp));
                     binding.tvMonthIncome.setText(CurrencyFormatter.formatYuan(monthInc));
                     binding.tvMonthNet.setText(CurrencyFormatter.formatYuan(monthInc - monthExp));
+                    updateHomeBudgetUI(BudgetProgressState.from(budgetFen, monthExp), monthExp, budgetFen);
                 });
             }
         });
+    }
+
+    private void updateHomeBudgetUI(BudgetProgressState state, long expenseFen, long budgetFen) {
+        if (!state.visible) {
+            binding.layoutHomeBudget.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.layoutHomeBudget.setVisibility(View.VISIBLE);
+        binding.tvHomeBudgetInfo.setText(getString(R.string.budget_spent_of,
+                CurrencyFormatter.formatYuan(expenseFen),
+                CurrencyFormatter.formatYuan(budgetFen)));
+        binding.progressHomeBudget.setProgress(state.progress);
+
+        int colorRes;
+        switch (state.status) {
+            case OVER:
+                colorRes = R.color.budget_over;
+                binding.tvHomeBudgetStatus.setText(getString(R.string.budget_over,
+                        CurrencyFormatter.formatYuan(state.overFen)));
+                break;
+            case WARNING:
+                colorRes = R.color.budget_warning;
+                binding.tvHomeBudgetStatus.setText(R.string.budget_warning);
+                break;
+            case NORMAL:
+            default:
+                colorRes = R.color.budget_progress;
+                binding.tvHomeBudgetStatus.setText(getString(R.string.budget_remaining,
+                        CurrencyFormatter.formatYuan(state.remainingFen)));
+                break;
+        }
+
+        binding.tvHomeBudgetStatus.setTextColor(requireContext().getColor(colorRes));
+        tintProgress(binding.progressHomeBudget.getProgressDrawable(), colorRes);
+    }
+
+    private void tintProgress(Drawable progressDrawable, int colorRes) {
+        if (progressDrawable instanceof LayerDrawable) {
+            Drawable progressLayer = ((LayerDrawable) progressDrawable)
+                    .findDrawableByLayerId(android.R.id.progress);
+            if (progressLayer != null) {
+                progressLayer.setTint(requireContext().getColor(colorRes));
+            }
+        }
     }
 
     @Override

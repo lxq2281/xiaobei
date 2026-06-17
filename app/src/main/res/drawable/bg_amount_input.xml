@@ -8,7 +8,7 @@
         android:color="@color/card_stroke" />
     <padding
         android:bottom="16dp"
-        android:left="20dp"
-        android:right="20dp"
+        android:left="18dp"
+        android:right="18dp"
         android:top="16dp" />
 </shape>
