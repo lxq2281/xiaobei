@@ -24,14 +24,6 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/today_summary"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
-
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Account.SurfaceCard"
             android:layout_width="match_parent"
@@ -54,12 +46,11 @@
 
                 <TextView
                     android:id="@+id/tv_today_net"
+                    style="@style/Text.Account.Amount.Hero"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:textColor="@color/text_primary"
-                    android:textSize="32sp"
-                    android:textStyle="bold"
                     tools:text="¥-12.20" />
 
                 <LinearLayout
@@ -85,12 +76,11 @@
 
                         <TextView
                             android:id="@+id/tv_today_expense"
+                            style="@style/Text.Account.Amount.Large"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
                             android:textColor="@color/expense_red"
-                            android:textSize="20sp"
-                            android:textStyle="bold"
                             tools:text="¥12.20" />
                     </LinearLayout>
 
@@ -112,12 +102,11 @@
 
                         <TextView
                             android:id="@+id/tv_today_income"
+                            style="@style/Text.Account.Amount.Large"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
                             android:textColor="@color/income_green"
-                            android:textSize="20sp"
-                            android:textStyle="bold"
                             tools:text="¥0.00" />
                     </LinearLayout>
                 </LinearLayout>
@@ -151,12 +140,11 @@
 
                     <TextView
                         android:id="@+id/tv_month_net"
+                        style="@style/Text.Account.Amount.Large"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
                         android:textColor="@color/text_primary"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
                         tools:text="¥-12.20" />
                 </LinearLayout>
 
@@ -182,11 +170,10 @@
 
                         <TextView
                             android:id="@+id/tv_month_expense"
+                            style="@style/Text.Account.Amount.Small"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/expense_red"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
                             tools:text="¥12.20" />
                     </LinearLayout>
 
@@ -207,11 +194,10 @@
 
                         <TextView
                             android:id="@+id/tv_month_income"
+                            style="@style/Text.Account.Amount.Small"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/income_green"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
                             tools:text="¥0.00" />
                     </LinearLayout>
                 </LinearLayout>
@@ -259,12 +245,11 @@
 
                 <TextView
                     android:id="@+id/tv_home_budget_info"
+                    style="@style/Text.Account.Amount.Large"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:textColor="@color/text_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
                     tools:text="已花 ¥12.20 / ¥3,000.00" />
 
                 <ProgressBar

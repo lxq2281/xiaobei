@@ -52,7 +52,7 @@ public class BillListFragment extends Fragment {
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
         if (executor != null && !executor.isShutdown()) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
         executor = AppExecutors.newSingleThreadExecutor();
         viewCreated = true;
@@ -124,15 +124,16 @@ public class BillListFragment extends Fragment {
         executor.execute(() -> {
             RecordDao dao = db.recordDao();
             List<Record> records = dao.getByTimeRange(startTime, endTime);
+            final List<Record> safeRecords = records == null ? java.util.Collections.emptyList() : records;
             RecordDao.MonthlySummary summary = dao.getMonthlySummary(startTime, endTime);
 
             Activity activity = getActivity();
             if (activity != null) {
                 activity.runOnUiThread(() -> {
-                    if (binding == null || adapter == null || !isAdded()) return;
-                    adapter.setRecords(records);
+                    if (!isAdded() || binding == null || adapter == null) return;
+                    adapter.setRecords(safeRecords);
 
-                    boolean isEmpty = records == null || records.isEmpty();
+                    boolean isEmpty = safeRecords.isEmpty();
                     binding.layoutEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
                     binding.rvRecords.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
 
@@ -161,7 +162,7 @@ public class BillListFragment extends Fragment {
                         Activity activity = getActivity();
                         if (activity != null) {
                             activity.runOnUiThread(() -> {
-                                if (binding == null || !isAdded()) return;
+                                if (!isAdded() || binding == null) return;
                                 android.content.Context ctx2 = getContext();
                                 if (ctx2 != null) {
                                     Toast.makeText(ctx2, R.string.deleted, Toast.LENGTH_SHORT).show();

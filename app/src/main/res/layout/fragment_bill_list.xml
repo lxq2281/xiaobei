@@ -70,12 +70,11 @@
 
             <TextView
                 android:id="@+id/tv_month_expense"
+                style="@style/Text.Account.Amount.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:textColor="@color/expense_red"
-                android:textSize="22sp"
-                android:textStyle="bold"
                 tools:text="¥12.20" />
         </LinearLayout>
 
@@ -100,12 +99,11 @@
 
             <TextView
                 android:id="@+id/tv_month_income"
+                style="@style/Text.Account.Amount.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:textColor="@color/income_green"
-                android:textSize="22sp"
-                android:textStyle="bold"
                 tools:text="¥0.00" />
         </LinearLayout>
     </LinearLayout>

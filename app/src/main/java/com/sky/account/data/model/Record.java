@@ -37,7 +37,12 @@ public class Record {
     public void setId(long id) { this.id = id; }
 
     public int getType() { return type; }
-    public void setType(int type) { this.type = type; }
+    public void setType(int type) {
+        if (type != 0 && type != 1) {
+            throw new IllegalArgumentException("type must be 0 (expense) or 1 (income), got: " + type);
+        }
+        this.type = type;
+    }
 
     public long getAmount() { return amount; }
     public void setAmount(long amount) { this.amount = amount; }

@@ -188,12 +188,11 @@
 
                                 <TextView
                                     android:id="@+id/tvIncome"
+                                    style="@style/Text.Account.Amount.Medium"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="5dp"
                                     android:textColor="@color/income_green"
-                                    android:textSize="18sp"
-                                    android:textStyle="bold"
                                     tools:text="¥10000.00" />
 
                                 <TextView
@@ -228,12 +227,11 @@
 
                                 <TextView
                                     android:id="@+id/tvExpense"
+                                    style="@style/Text.Account.Amount.Medium"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="5dp"
                                     android:textColor="@color/expense_red"
-                                    android:textSize="18sp"
-                                    android:textStyle="bold"
                                     tools:text="¥5000.00" />
 
                                 <TextView
@@ -268,12 +266,11 @@
 
                                 <TextView
                                     android:id="@+id/tvNetIncome"
+                                    style="@style/Text.Account.Amount.Medium"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="5dp"
                                     android:textColor="@color/text_primary"
-                                    android:textSize="18sp"
-                                    android:textStyle="bold"
                                     tools:text="¥5000.00" />
                             </LinearLayout>
                         </LinearLayout>
@@ -399,12 +396,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="12dp">
 
                         <com.github.mikephil.charting.charts.PieChart
                             android:id="@+id/pieChartExpense"
                             android:layout_width="match_parent"
-                            android:layout_height="220dp" />
+                            android:layout_height="292dp" />
 
                         <LinearLayout
                             android:id="@+id/layoutExpenseLegend"
@@ -436,12 +433,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="18dp">
+                        android:padding="12dp">
 
                         <com.github.mikephil.charting.charts.PieChart
                             android:id="@+id/pieChartIncome"
                             android:layout_width="match_parent"
-                            android:layout_height="220dp" />
+                            android:layout_height="292dp" />
 
                         <LinearLayout
                             android:id="@+id/layoutIncomeLegend"

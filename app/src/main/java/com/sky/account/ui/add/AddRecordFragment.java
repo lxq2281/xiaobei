@@ -60,7 +60,7 @@ public class AddRecordFragment extends Fragment {
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
         if (executor != null && !executor.isShutdown()) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
         executor = AppExecutors.newSingleThreadExecutor();
 
@@ -279,12 +279,17 @@ public class AddRecordFragment extends Fragment {
                 Activity activity = getActivity();
                 if (activity != null) {
                     activity.runOnUiThread(() -> {
-                        if (binding == null || !isAdded()) return;
+                        if (!isAdded()) return;
                         Toast.makeText(requireContext(), R.string.save_success, Toast.LENGTH_SHORT).show();
                         View rootView = getView();
                         if (rootView != null) {
-                            Navigation.findNavController(rootView).popBackStack();
-                        } else {
+                            try {
+                                Navigation.findNavController(rootView).popBackStack();
+                            } catch (Exception e) {
+                                // Navigation failed, re-enable button if binding is still available
+                                if (binding != null) binding.btnSave.setEnabled(true);
+                            }
+                        } else if (binding != null) {
                             binding.btnSave.setEnabled(true);
                         }
                     });
@@ -293,10 +298,13 @@ public class AddRecordFragment extends Fragment {
                 Activity activity = getActivity();
                 if (activity != null) {
                     activity.runOnUiThread(() -> {
-                        if (binding == null || !isAdded()) return;
-                        binding.btnSave.setEnabled(true);
+                        if (!isAdded()) return;
+                        if (binding != null) binding.btnSave.setEnabled(true);
                         Toast.makeText(requireContext(), R.string.save_failed, Toast.LENGTH_SHORT).show();
                     });
+                } else {
+                    // Activity already destroyed, re-enable button so it's ready if fragment is reused
+                    if (binding != null) binding.btnSave.setEnabled(true);
                 }
             }
         });
@@ -308,7 +316,7 @@ public class AddRecordFragment extends Fragment {
             Activity activity = getActivity();
             if (record != null && activity != null) {
                 activity.runOnUiThread(() -> {
-                    if (binding == null || !isAdded()) return;
+                    if (!isAdded() || binding == null) return;
                     formState.loadExistingRecord(record.getType(), record.getCategoryId());
                     syncFieldsFromState();
                     selectedTime.setTimeInMillis(record.getTime());

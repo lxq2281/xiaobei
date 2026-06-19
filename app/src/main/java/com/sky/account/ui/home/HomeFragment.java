@@ -49,7 +49,7 @@ public class HomeFragment extends Fragment {
 
         db = ((AppApplication) requireActivity().getApplication()).getDatabase();
         if (executor != null && !executor.isShutdown()) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
         executor = AppExecutors.newSingleThreadExecutor();
 
@@ -128,7 +128,7 @@ public class HomeFragment extends Fragment {
             Activity activity = getActivity();
             if (activity != null) {
                 activity.runOnUiThread(() -> {
-                    if (binding == null || !isAdded()) return;
+                    if (!isAdded() || binding == null) return;
 
                     long todayExp = todaySummary != null ? todaySummary.expense : 0;
                     long todayInc = todaySummary != null ? todaySummary.income : 0;

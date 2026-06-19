@@ -28,6 +28,10 @@
     <color name="chart_legend_text">#FF172033</color>
     <color name="chart_legend_divider">#FFEADFD2</color>
     <color name="chart_legend_percent">#FFA39483</color>
+    <color name="chart_legend_row_bg">#FFFFFFFF</color>
+    <color name="chart_legend_active_bg">#FFFFF4F0</color>
+    <color name="chart_legend_active_stroke">#33D85C51</color>
+    <color name="chart_legend_progress_track">#FFECE0D2</color>
     <color name="trend_up">#FFDC2626</color>
     <color name="trend_down">#FF059669</color>
     <color name="budget_progress">#FFC08A55</color>

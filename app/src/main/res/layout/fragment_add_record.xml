@@ -119,6 +119,7 @@
 
             <EditText
                 android:id="@+id/et_amount"
+                style="@style/Text.Account.Amount.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
@@ -128,9 +129,7 @@
                 android:inputType="numberDecimal"
                 android:maxLines="1"
                 android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_hint"
-                android:textSize="36sp"
-                android:textStyle="bold" />
+                android:textColorHint="@color/text_hint" />
         </LinearLayout>
 
         <TextView

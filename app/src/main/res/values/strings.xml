@@ -63,6 +63,8 @@
     <string name="stats_monthly_avg_expense">月均支出</string>
     <string name="stats_trend_up">↑%s</string>
     <string name="stats_trend_down">↓%s</string>
+    <string name="stats_other_category">其他</string>
+    <string name="stats_top_category_hint">本期最高分类</string>
 
     <!-- 预算管理 -->
     <string name="budget_label">月度预算</string>

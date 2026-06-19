@@ -27,12 +27,16 @@ import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
-import com.github.mikephil.charting.formatter.PercentFormatter;
+import com.github.mikephil.charting.formatter.ValueFormatter;
+import com.github.mikephil.charting.highlight.Highlight;
+import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 import com.sky.account.AppApplication;
 import com.sky.account.R;
 import com.sky.account.data.BudgetManager;
+import com.sky.account.data.CategoryChartSliceBuilder;
 import com.sky.account.data.CategoryIconResolver;
 import com.sky.account.data.CategorySummaryNormalizer;
+import com.sky.account.data.LegendProgressScale;
 import com.sky.account.data.dao.RecordDao;
 import com.sky.account.databinding.FragmentStatsBinding;
 import com.sky.account.util.AppExecutors;
@@ -55,18 +59,21 @@ public class StatsFragment extends Fragment {
     private int statsMode = 0;
     private Calendar currentPeriod = Calendar.getInstance();
 
-    // 饼图颜色
-    private static final int[] PIE_COLORS = {
-            Color.parseColor("#3B82F6"), // 蓝
-            Color.parseColor("#EF4444"), // 红
-            Color.parseColor("#10B981"), // 绿
-            Color.parseColor("#F59E0B"), // 黄
-            Color.parseColor("#8B5CF6"), // 紫
-            Color.parseColor("#EC4899"), // 粉
-            Color.parseColor("#06B6D4"), // 青
-            Color.parseColor("#F97316"), // 橙
-            Color.parseColor("#6366F1"), // 靛
-            Color.parseColor("#84CC16"), // 柠檬绿
+    private static final int MAX_VISIBLE_CHART_CATEGORIES = 5;
+    private static final int OTHER_CHART_COLOR = Color.parseColor("#A8A29E");
+    private static final int[] EXPENSE_PIE_COLORS = {
+            Color.parseColor("#D85C51"),
+            Color.parseColor("#C08A55"),
+            Color.parseColor("#D6A33D"),
+            Color.parseColor("#A66B3F"),
+            Color.parseColor("#8B6F55")
+    };
+    private static final int[] INCOME_PIE_COLORS = {
+            Color.parseColor("#2D946A"),
+            Color.parseColor("#3AA68F"),
+            Color.parseColor("#6BAF7A"),
+            Color.parseColor("#4F8C6D"),
+            Color.parseColor("#7AA95C")
     };
 
     @Nullable
@@ -83,7 +90,7 @@ public class StatsFragment extends Fragment {
         AppApplication app = (AppApplication) requireActivity().getApplication();
         recordDao = app.getDatabase().recordDao();
         if (executor != null && !executor.isShutdown()) {
-            executor.shutdownNow();
+            executor.shutdown();
         }
         executor = AppExecutors.newSingleThreadExecutor();
         viewCreated = true;
@@ -165,27 +172,27 @@ public class StatsFragment extends Fragment {
         }
     }
 
-    private long[] getTimeRange() {
-        return computeTimeRange(currentPeriod);
+    private long[] getTimeRange(int mode) {
+        return computeTimeRange(currentPeriod, mode);
     }
 
     /** 获取上一期的时间范围（用于环比计算） */
-    private long[] getPreviousTimeRange() {
+    private long[] getPreviousTimeRange(int mode) {
         Calendar prev = (Calendar) currentPeriod.clone();
-        if (statsMode == 0) {
+        if (mode == 0) {
             prev.add(Calendar.MONTH, -1);
         } else {
             prev.add(Calendar.YEAR, -1);
         }
-        return computeTimeRange(prev);
+        return computeTimeRange(prev, mode);
     }
 
-    /** 根据给定 Calendar 和当前 statsMode 计算起止时间戳 */
-    private long[] computeTimeRange(Calendar period) {
+    /** 根据给定 Calendar 和指定 mode 计算起止时间戳 */
+    private long[] computeTimeRange(Calendar period, int mode) {
         Calendar start = (Calendar) period.clone();
         Calendar end = (Calendar) period.clone();
 
-        if (statsMode == 0) {
+        if (mode == 0) {
             start.set(Calendar.DAY_OF_MONTH, 1);
             clearTimeFields(start);
 
@@ -251,35 +258,38 @@ public class StatsFragment extends Fragment {
             input.selectAll();
         }
 
-        new MaterialAlertDialogBuilder(requireContext())
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.budget_dialog_title)
                 .setView(input)
-                .setPositiveButton(R.string.confirm, (dialog, which) -> {
-                    String text = input.getText().toString().trim();
-                    if (text.isEmpty()) {
+                .setPositiveButton(R.string.confirm, null)
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String text = input.getText().toString().trim();
+            if (text.isEmpty()) {
+                clearBudget();
+                Toast.makeText(requireContext(), R.string.budget_cleared, Toast.LENGTH_SHORT).show();
+            } else {
+                try {
+                    double yuan = Double.parseDouble(text);
+                    if (yuan <= 0) {
                         clearBudget();
                         Toast.makeText(requireContext(), R.string.budget_cleared, Toast.LENGTH_SHORT).show();
                     } else {
-                        try {
-                            double yuan = Double.parseDouble(text);
-                            if (yuan <= 0) {
-                                clearBudget();
-                                Toast.makeText(requireContext(), R.string.budget_cleared, Toast.LENGTH_SHORT).show();
-                            } else {
-                                long fen = Math.round(yuan * 100);
-                                saveBudget(fen);
-                                Toast.makeText(requireContext(), R.string.budget_saved, Toast.LENGTH_SHORT).show();
-                            }
-                        } catch (NumberFormatException e) {
-                            Toast.makeText(requireContext(), R.string.amount_invalid, Toast.LENGTH_SHORT).show();
-                            return;
-                        }
+                        long fen = Math.round(yuan * 100);
+                        saveBudget(fen);
+                        Toast.makeText(requireContext(), R.string.budget_saved, Toast.LENGTH_SHORT).show();
                     }
-                    // 刷新预算 UI（不需要重新查询数据库）
-                    loadData();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                } catch (NumberFormatException e) {
+                    Toast.makeText(requireContext(), R.string.amount_invalid, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+            // 刷新预算 UI（不需要重新查询数据库）
+            loadData();
+            dialog.dismiss();
+        });
     }
 
     /** 更新预算进度 UI，仅月度模式有效 */
@@ -343,16 +353,17 @@ public class StatsFragment extends Fragment {
             long remainFen = budgetFen - expenseFen;
             binding.tvBudgetStatus.setText(getString(R.string.budget_remaining,
                     CurrencyFormatter.formatYuan(remainFen)));
-            binding.tvBudgetStatus.setTextColor(requireContext().getColor(R.color.trend_down));
+            binding.tvBudgetStatus.setTextColor(requireContext().getColor(R.color.budget_progress));
         }
     }
 
     private void loadData() {
-        long[] range = getTimeRange();
+        final int mode = statsMode;
+        long[] range = getTimeRange(mode);
         long startTime = range[0];
         long endTime = range[1];
 
-        long[] prevRange = getPreviousTimeRange();
+        long[] prevRange = getPreviousTimeRange(mode);
 
         executor.execute(() -> {
             RecordDao.MonthlySummary summary = recordDao.getMonthlySummary(startTime, endTime);
@@ -363,7 +374,7 @@ public class StatsFragment extends Fragment {
             Activity activity = getActivity();
             if (activity == null) return;
             activity.runOnUiThread(() -> {
-                if (binding == null || !isAdded()) return;
+                if (!isAdded() || binding == null) return;
                 updateUI(summary, categorySummaries, prevSummary);
             });
         });
@@ -464,8 +475,12 @@ public class StatsFragment extends Fragment {
         if (!expenseCategories.isEmpty()) {
             binding.cardExpenseChart.setVisibility(View.VISIBLE);
             binding.tvExpenseChartTitle.setVisibility(View.VISIBLE);
-            setupPieChart(binding.pieChartExpense, expenseCategories, summary.expense, true);
-            setupLegend(binding.layoutExpenseLegend, expenseCategories, summary.expense);
+            List<CategoryChartSliceBuilder.ChartSlice> expenseSlices = CategoryChartSliceBuilder.build(
+                    expenseCategories,
+                    MAX_VISIBLE_CHART_CATEGORIES,
+                    getString(R.string.stats_other_category)
+            );
+            setupPieChart(binding.pieChartExpense, binding.layoutExpenseLegend, expenseSlices, summary.expense, true);
         } else {
             binding.cardExpenseChart.setVisibility(View.GONE);
             binding.tvExpenseChartTitle.setVisibility(View.GONE);
@@ -475,8 +490,12 @@ public class StatsFragment extends Fragment {
         if (!incomeCategories.isEmpty()) {
             binding.cardIncomeChart.setVisibility(View.VISIBLE);
             binding.tvIncomeChartTitle.setVisibility(View.VISIBLE);
-            setupPieChart(binding.pieChartIncome, incomeCategories, summary.income, false);
-            setupLegend(binding.layoutIncomeLegend, incomeCategories, summary.income);
+            List<CategoryChartSliceBuilder.ChartSlice> incomeSlices = CategoryChartSliceBuilder.build(
+                    incomeCategories,
+                    MAX_VISIBLE_CHART_CATEGORIES,
+                    getString(R.string.stats_other_category)
+            );
+            setupPieChart(binding.pieChartIncome, binding.layoutIncomeLegend, incomeSlices, summary.income, false);
         } else {
             binding.cardIncomeChart.setVisibility(View.GONE);
             binding.tvIncomeChartTitle.setVisibility(View.GONE);
@@ -511,112 +530,234 @@ public class StatsFragment extends Fragment {
         trendView.setVisibility(View.VISIBLE);
     }
 
-    private void setupPieChart(PieChart chart, List<RecordDao.CategorySummary> categories, long total, boolean isExpense) {
+    private void setupPieChart(PieChart chart, LinearLayout legendContainer,
+                               List<CategoryChartSliceBuilder.ChartSlice> slices,
+                               long total, boolean isExpense) {
         List<PieEntry> entries = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
 
-        for (int i = 0; i < categories.size(); i++) {
-            RecordDao.CategorySummary cs = categories.get(i);
-            float percent = total > 0 ? (float) ((double) cs.total / total * 100) : 0;
-            String label = cs.categoryName != null ? cs.categoryName : "";
-            entries.add(new PieEntry(percent, label));
-            colors.add(PIE_COLORS[i % PIE_COLORS.length]);
+        for (int i = 0; i < slices.size(); i++) {
+            CategoryChartSliceBuilder.ChartSlice slice = slices.get(i);
+            entries.add(new PieEntry(slice.total, slice.name, slice));
+            colors.add(resolveSliceColor(i, isExpense, slice.isOther));
         }
 
         PieDataSet dataSet = new PieDataSet(entries, "");
         dataSet.setColors(colors);
-        dataSet.setValueTextSize(11f);
-        dataSet.setValueTextColor(Color.WHITE);
-        dataSet.setSliceSpace(2f);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(requireContext().getColor(R.color.chart_legend_percent));
+        dataSet.setSliceSpace(1.5f);
+        dataSet.setSelectionShift(dp(8));
+        dataSet.setDrawValues(true);
+        dataSet.setXValuePosition(PieDataSet.ValuePosition.OUTSIDE_SLICE);
+        dataSet.setYValuePosition(PieDataSet.ValuePosition.OUTSIDE_SLICE);
+        dataSet.setUsingSliceColorAsValueLineColor(true);
+        dataSet.setValueLineWidth(1.2f);
+        dataSet.setValueLinePart1OffsetPercentage(86f);
+        dataSet.setValueLinePart1Length(0.34f);
+        dataSet.setValueLinePart2Length(0.32f);
+        dataSet.setValueLineVariableLength(true);
 
         PieData data = new PieData(dataSet);
-        data.setValueFormatter(new PercentFormatter(chart));
+        data.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getPieLabel(float value, PieEntry pieEntry) {
+                if (total <= 0 || value / total < 0.025f) {
+                    return "";
+                }
+                return pieEntry.getLabel() + " " + getString(R.string.stats_percent_format, value / total * 100f);
+            }
+        });
 
         chart.setData(data);
-        chart.setUsePercentValues(true);
+        chart.setUsePercentValues(false);
         chart.getDescription().setEnabled(false);
         chart.setDrawHoleEnabled(true);
-        chart.setHoleRadius(45f);
-        chart.setTransparentCircleRadius(50f);
+        chart.setHoleRadius(47f);
+        chart.setTransparentCircleRadius(0f);
         chart.setHoleColor(requireContext().getColor(R.color.card_background));
-        chart.setCenterText(isExpense ? getString(R.string.stats_expense_ratio) : getString(R.string.stats_income_ratio));
-        chart.setCenterTextSize(14f);
+        chart.setCenterText(getString(isExpense ? R.string.expense : R.string.income)
+                + "\n" + CurrencyFormatter.formatYuan(total));
         chart.setCenterTextColor(requireContext().getColor(R.color.chart_center_text));
+        chart.setCenterTextSize(12f);
+        chart.setCenterTextTypeface(Typeface.DEFAULT_BOLD);
         chart.getLegend().setEnabled(false);
-        chart.setEntryLabelColor(Color.TRANSPARENT);
-        chart.animateY(800);
+        chart.setDrawEntryLabels(false);
+        chart.setRotationEnabled(false);
+        chart.setHighlightPerTapEnabled(true);
+        chart.setExtraOffsets(34f, 12f, 34f, 12f);
+        chart.setMinAngleForSlices(4f);
+        chart.animateY(420);
+        chart.highlightValue((Highlight) null, false);
+        setupLegend(legendContainer, chart, slices, total, isExpense);
+        chart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
+            @Override
+            public void onValueSelected(com.github.mikephil.charting.data.Entry e, Highlight h) {
+                syncLegendHighlight(legendContainer, (int) h.getX(), true);
+            }
+
+            @Override
+            public void onNothingSelected() {
+                syncLegendHighlight(legendContainer, -1, false);
+            }
+        });
         chart.invalidate();
     }
 
-    private void setupLegend(LinearLayout container, List<RecordDao.CategorySummary> categories, long total) {
+    private void setupLegend(LinearLayout container, PieChart chart,
+                             List<CategoryChartSliceBuilder.ChartSlice> slices,
+                             long total, boolean isExpense) {
         container.removeAllViews();
 
-        for (int i = 0; i < categories.size(); i++) {
-            RecordDao.CategorySummary cs = categories.get(i);
-            float percent = total > 0 ? (float) ((double) cs.total / total * 100) : 0;
-            int color = PIE_COLORS[i % PIE_COLORS.length];
+        for (int i = 0; i < slices.size(); i++) {
+            CategoryChartSliceBuilder.ChartSlice slice = slices.get(i);
+            int color = resolveSliceColor(i, isExpense, slice.isOther);
+            float percent = total > 0 ? (float) slice.total / total * 100f : 0f;
+            float progressRatio = LegendProgressScale.fromTotals(slice.total, total);
 
-            LinearLayout row = new LinearLayout(requireContext());
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(6), 0, dp(6));
-
-            // 颜色指示器
-            View colorDot = new View(requireContext());
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(12), dp(12));
-            dotParams.setMarginEnd(dp(8));
-            colorDot.setLayoutParams(dotParams);
-            colorDot.setBackground(createCircleDrawable(color));
-            row.addView(colorDot);
-
-            // 分类图标
-            ImageView icon = new ImageView(requireContext());
-            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(20), dp(20));
-            iconParams.setMarginEnd(dp(6));
-            icon.setLayoutParams(iconParams);
-            icon.setImageResource(CategoryIconResolver.resolve(
-                    cs.type,
-                    cs.categoryId,
-                    cs.categoryName,
-                    cs.categoryIcon
-            ));
-            row.addView(icon);
-
-            // 分类名
-            TextView name = new TextView(requireContext());
-            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-            name.setLayoutParams(nameParams);
-            name.setText(cs.categoryName != null ? cs.categoryName : "");
-            name.setTextSize(14);
-            name.setTextColor(requireContext().getColor(R.color.chart_legend_text));
-            row.addView(name);
-
-            // 百分比
-            TextView percentTv = new TextView(requireContext());
-            percentTv.setText(String.format(Locale.CHINA, "%.1f%%", percent));
-            percentTv.setTextSize(13);
-            percentTv.setTextColor(requireContext().getColor(R.color.chart_legend_percent));
-            percentTv.setPadding(0, 0, dp(8), 0);
-            row.addView(percentTv);
-
-            // 金额
-            TextView amountTv = new TextView(requireContext());
-            amountTv.setText(CurrencyFormatter.formatYuan(cs.total));
-            amountTv.setTextSize(14);
-            amountTv.setTextColor(requireContext().getColor(R.color.chart_legend_text));
-            amountTv.setTypeface(null, Typeface.BOLD);
-            row.addView(amountTv);
-
-            container.addView(row);
-
-            // 分割线（最后一行不加）
-            if (i < categories.size() - 1) {
-                View divider = new View(requireContext());
-                divider.setLayoutParams(new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
-                divider.setBackgroundColor(requireContext().getColor(R.color.chart_legend_divider));
-                container.addView(divider);
+            LinearLayout card = new LinearLayout(requireContext());
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setClickable(true);
+            card.setFocusable(true);
+            card.setBackground(createLegendRowBackground(false));
+            card.setPadding(dp(10), dp(10), dp(10), dp(10));
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            if (i > 0) {
+                cardParams.topMargin = dp(8);
             }
+            card.setLayoutParams(cardParams);
+            card.setTag(i);
+
+            LinearLayout header = new LinearLayout(requireContext());
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView rank = new TextView(requireContext());
+            LinearLayout.LayoutParams rankParams = new LinearLayout.LayoutParams(dp(24),
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            rankParams.setMarginEnd(dp(8));
+            rank.setLayoutParams(rankParams);
+            rank.setText(String.valueOf(i + 1));
+            rank.setTextSize(18);
+            rank.setFontFeatureSettings("tnum");
+            rank.setTextColor(requireContext().getColor(R.color.chart_legend_percent));
+            header.addView(rank);
+
+            ImageView icon = new ImageView(requireContext());
+            LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(30), dp(30));
+            iconParams.setMarginEnd(dp(14));
+            icon.setLayoutParams(iconParams);
+            icon.setImageResource(resolveSliceIcon(slice));
+            icon.setColorFilter(requireContext().getColor(R.color.chart_legend_text));
+            header.addView(icon);
+
+            TextView name = new TextView(requireContext());
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            name.setLayoutParams(nameParams);
+            name.setText(slice.name);
+            name.setTextSize(17);
+            name.setTypeface(null, Typeface.BOLD);
+            name.setTextColor(requireContext().getColor(R.color.chart_legend_text));
+            header.addView(name);
+
+            TextView percentTv = new TextView(requireContext());
+            percentTv.setText(getString(R.string.stats_percent_format, percent));
+            percentTv.setTextSize(15);
+            percentTv.setFontFeatureSettings("tnum");
+            percentTv.setTextColor(requireContext().getColor(R.color.chart_legend_percent));
+            header.addView(percentTv);
+
+            card.addView(header);
+
+            FrameLayout progressWrap = new FrameLayout(requireContext());
+            LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(6));
+            trackParams.topMargin = dp(10);
+            progressWrap.setLayoutParams(trackParams);
+            progressWrap.setBackground(createRoundedRectDrawable(
+                    requireContext().getColor(R.color.chart_legend_progress_track), 999));
+            View progressFill = new View(requireContext());
+            progressFill.setBackground(createRoundedRectDrawable(color, 999));
+            FrameLayout.LayoutParams fillParams = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+            );
+            progressFill.setLayoutParams(fillParams);
+            progressFill.setPivotX(0f);
+            progressFill.setScaleX(progressRatio);
+            progressWrap.addView(progressFill);
+            card.addView(progressWrap);
+
+            LinearLayout footer = new LinearLayout(requireContext());
+            footer.setOrientation(LinearLayout.HORIZONTAL);
+            footer.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            footerParams.topMargin = dp(10);
+            footer.setLayoutParams(footerParams);
+
+            TextView hint = new TextView(requireContext());
+            hint.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            hint.setText(i == 0 ? getString(R.string.stats_top_category_hint) : "");
+            hint.setTextSize(12);
+            hint.setTextColor(requireContext().getColor(R.color.chart_legend_percent));
+            footer.addView(hint);
+
+            TextView amountTv = new TextView(requireContext());
+            amountTv.setText(CurrencyFormatter.formatYuan(slice.total));
+            amountTv.setTextSize(17);
+            amountTv.setTypeface(null, Typeface.BOLD);
+            amountTv.setFontFeatureSettings("tnum");
+            amountTv.setTextColor(requireContext().getColor(R.color.chart_legend_text));
+            footer.addView(amountTv);
+
+            card.addView(footer);
+
+            card.setOnClickListener(v -> {
+                int sliceIndex = (int) v.getTag();
+                chart.highlightValue(sliceIndex, 0, true);
+            });
+
+            container.addView(card);
+        }
+    }
+
+    private int resolveSliceColor(int index, boolean isExpense, boolean isOther) {
+        if (isOther) {
+            return OTHER_CHART_COLOR;
+        }
+        int[] palette = isExpense ? EXPENSE_PIE_COLORS : INCOME_PIE_COLORS;
+        return palette[index % palette.length];
+    }
+
+    private int resolveSliceIcon(CategoryChartSliceBuilder.ChartSlice slice) {
+        if (slice.isOther) {
+            return R.drawable.ic_more_horiz;
+        }
+        return CategoryIconResolver.resolve(
+                slice.type,
+                slice.categoryId,
+                slice.name,
+                slice.iconRes
+        );
+    }
+
+    private void syncLegendHighlight(LinearLayout container, int activeIndex, boolean keepActive) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            Object tag = child.getTag();
+            if (!(tag instanceof Integer)) {
+                continue;
+            }
+            boolean active = keepActive && ((Integer) tag) == activeIndex;
+            child.setBackground(createLegendRowBackground(active));
         }
     }
 
@@ -624,6 +765,27 @@ public class StatsFragment extends Fragment {
         android.graphics.drawable.GradientDrawable drawable = new android.graphics.drawable.GradientDrawable();
         drawable.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         drawable.setColor(color);
+        return drawable;
+    }
+
+    private android.graphics.drawable.Drawable createRoundedRectDrawable(int color, int radiusDp) {
+        android.graphics.drawable.GradientDrawable drawable = new android.graphics.drawable.GradientDrawable();
+        drawable.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        drawable.setCornerRadius(dp(radiusDp));
+        drawable.setColor(color);
+        return drawable;
+    }
+
+    private android.graphics.drawable.Drawable createLegendRowBackground(boolean active) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setShape(GradientDrawable.RECTANGLE);
+        drawable.setCornerRadius(dp(12));
+        drawable.setColor(requireContext().getColor(active
+                ? R.color.chart_legend_active_bg
+                : R.color.chart_legend_row_bg));
+        drawable.setStroke(dp(active ? 1 : 0), requireContext().getColor(active
+                ? R.color.chart_legend_active_stroke
+                : R.color.chart_legend_row_bg));
         return drawable;
     }
 
